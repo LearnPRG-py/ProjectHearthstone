@@ -414,7 +414,7 @@ function buildFlashcard(filename, folder, onFlipToBack) {
   vid.defaultMuted = true;
   vid.loop = true;
   vid.playsInline = true;
-  vid.preload = "none";
+  vid.preload = "auto";
   vid.draggable = false;
   vid.tabIndex = -1;
   vid.setAttribute("disablepictureinpicture", "");
@@ -427,19 +427,56 @@ function buildFlashcard(filename, folder, onFlipToBack) {
   cardEl.appendChild(inner);
 
   let hasFlippedOnce = false;
-  const toggle = () => {
-    const flipping = !cardEl.classList.contains("is-flipped");
-    cardEl.classList.toggle("is-flipped", flipping);
-    if (flipping) {
-      vid.currentTime = 0;
-      vid.play().catch(() => {});
-      if (!hasFlippedOnce) {
-        hasFlippedOnce = true;
-        if (onFlipToBack) onFlipToBack();
+  let isLoading = false;
+
+  const toggle = async () => {
+      if (isLoading) return;
+
+      const flipping = !cardEl.classList.contains("is-flipped");
+
+      if (flipping) {
+          isLoading = true;
+
+          try {
+              if (vid.readyState < 3) {
+                  frontHint.textContent = "Loading clip...";
+              }
+
+              if (vid.currentTime !== 0) {
+                  vid.currentTime = 0;
+              }
+
+              // Wait until playback actually begins
+              await vid.play();
+
+              if (!cardEl.isConnected) {
+                  vid.pause();
+                  return;
+              }
+
+              // Only flip once the video is ready
+              cardEl.classList.add("is-flipped");
+
+              if (!hasFlippedOnce) {
+                  hasFlippedOnce = true;
+
+                  if (onFlipToBack) onFlipToBack();
+              }
+
+          } catch (err) {
+              console.error("Flashcard playback failed:", err);
+              frontHint.textContent = "Tap to retry";
+              return;
+          } finally {
+              isLoading = false;
+          }
+
+          frontHint.textContent = "Tap to see the sign";
+
+      } else {
+          cardEl.classList.remove("is-flipped");
+          vid.pause();
       }
-    } else {
-      vid.pause();
-    }
   };
   cardEl.addEventListener("click", toggle);
   cardEl.addEventListener("keydown", (e) => {
@@ -530,22 +567,60 @@ async function renderFlashcardLesson(video, container, opts = {}) {
     navRow.appendChild(prevBtn);
     navRow.appendChild(counter);
     navRow.appendChild(nextBtn);
+    const cardCache = new Map();
 
-    function renderCard(idx) {
-      stage.innerHTML = "";
-      const filename = files[idx];
-      const card = buildFlashcard(filename, folder, () => {
-        viewed.add(idx);
-        if (viewed.size === total && opts.onDeckComplete) {
-          opts.onDeckComplete();
+    function getCard(idx) {
+        if (idx < 0 || idx >= total) return null;
+
+        if (!cardCache.has(idx)) {
+            const card = buildFlashcard(files[idx], folder, () => {
+                viewed.add(idx);
+
+                if (viewed.size === total && opts.onDeckComplete) {
+                    opts.onDeckComplete();
+                }
+            });
+
+            cardCache.set(idx, card);
         }
-      });
-      stage.appendChild(card);
-      counter.textContent = `${idx + 1} / ${total}`;
-      prevBtn.disabled = idx === 0;
-      nextBtn.disabled = idx === total - 1;
-    }
 
+        return cardCache.get(idx);
+    }
+    function renderCard(idx) {
+        // Pause the previous video
+        stage.querySelectorAll("video").forEach(vid => {
+            vid.pause();
+        });
+
+        stage.innerHTML = "";
+
+        // Retrieve the preloaded flashcard
+        const card = getCard(idx);
+
+        card.classList.remove("is-flipped");
+        stage.appendChild(card);
+
+        counter.textContent = `${idx + 1} / ${total}`;
+        prevBtn.disabled = idx === 0;
+        nextBtn.disabled = idx === total - 1;
+
+        // Preload upcoming flashcards
+        getCard(idx + 1);
+        getCard(idx + 2);
+
+        // Release distant cards to conserve memory
+        for (const [i, cachedCard] of cardCache) {
+            if (i < idx - 1 || i > idx + 2) {
+                const vid = cachedCard.querySelector("video");
+
+                vid.pause();
+                vid.removeAttribute("src");
+                vid.load();
+
+                cardCache.delete(i);
+            }
+        }
+    }
     prevBtn.addEventListener("click", () => {
       if (currentIdx > 0) {
         currentIdx--;
