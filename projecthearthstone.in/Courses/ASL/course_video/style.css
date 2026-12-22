@@ -1,3 +1,18 @@
+@font-face {
+  font-family: "Cooper Hewitt";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-400-normal.woff2) format("woff2"), url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-400-normal.woff) format("woff");
+}
+@font-face {
+  font-family: "Cooper Hewitt";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-600-normal.woff2) format("woff2"), url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-600-normal.woff) format("woff");
+}
+html, body, button, input, select, textarea { font-family: "Cooper Hewitt", sans-serif; }
 *,
 *::before,
 *::after {
@@ -259,6 +274,9 @@ body {
   font-size: 9px;
   color: rgba(255, 255, 255, 0.18);
 }
+.video-dur:empty {
+  display: none;
+}
 
 .video-status {
   flex-shrink: 0;
@@ -313,11 +331,217 @@ body {
   background: #000;
   position: relative;
 }
-#video-frame {
+
+/* Generic content slot — filled by renderLessonContent() with
+   either a video embed or a flashcard carousel, depending on type */
+#lesson-content-area {
   width: 100%;
   height: 100%;
-  border: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* --- Video lessons --- */
+.lesson-video-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.lesson-video-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
   display: block;
+}
+
+/* --- Flashcard lessons (one card at a time) --- */
+/* Cards are landscape (matches the source clips) — a single wide
+   card fills the stage, with prev/next nav and a counter below. */
+.fc-carousel {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 24px;
+}
+
+.fc-stage {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: calc(100% - 60px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fc-stage .fc-card {
+  width: 100%;
+  max-height: 100%;
+}
+
+.fc-card {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  perspective: 1400px;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.fc-card:focus-visible .fc-card-inner {
+  box-shadow: 0 0 0 2px var(--col, #aa55ff);
+  border-radius: 14px;
+}
+
+.fc-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-style: preserve-3d;
+}
+
+.fc-card.is-flipped .fc-card-inner {
+  transform: rotateY(180deg);
+}
+
+.fc-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  backface-visibility: hidden;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.fc-front {
+  flex-direction: column;
+  gap: 8px;
+  background: linear-gradient(155deg, #17172200, #14141e 65%);
+  background-color: #14141e;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.02),
+    0 6px 20px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.18s;
+}
+.fc-card:hover .fc-front {
+  border-color: var(--col, rgba(255, 255, 255, 0.3));
+}
+
+.fc-front-text {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.92);
+  text-align: center;
+  padding: 0 16px;
+  text-transform: capitalize;
+}
+.fc-front-hint {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.28);
+}
+
+.fc-back {
+  background: #000;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transform: rotateY(180deg);
+}
+
+/* Video fills the landscape face edge-to-edge; pointer-events:none
+   so clicks/drags/selection never reach it — the card wrapper is
+   the only thing that responds to interaction (flip). */
+.fc-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+/* --- Flashcard carousel nav (prev / counter / next) --- */
+.fc-nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.fc-nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    color 0.18s,
+    border-color 0.18s,
+    transform 0.12s;
+}
+.fc-nav-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.13);
+  color: rgba(255, 255, 255, 0.95);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+.fc-nav-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.fc-nav-btn:disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+
+.fc-counter {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.45);
+  min-width: 56px;
+  text-align: center;
+}
+
+.fc-state {
+  padding: 40px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+}
+
+/* --- Fallback (article/drill/test/reference/dialogue placeholder) --- */
+.lesson-fallback {
+  padding: 40px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.7);
+}
+.lesson-fallback-type {
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  color: rgba(255, 255, 255, 0.4);
+  margin-bottom: 8px;
+}
+.lesson-fallback-title {
+  font-size: 16px;
+  font-weight: 600;
 }
 
 #video-locked-overlay {
@@ -560,3 +784,80 @@ body {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+/* Reference chart lessons */
+
+#main,
+#video-frame-wrap {
+  min-height: 0;
+  min-width: 0;
+}
+
+.reference-chart-viewer {
+  width: 100%;
+  height: 100%;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  overscroll-behavior: contain;
+
+  scrollbar-width: thin;
+  scrollbar-color: var(--col) transparent;
+
+  padding-bottom: 72px;
+}
+
+.reference-chart-image {
+  display: block;
+
+  width: 100%;
+  height: auto;
+
+  margin: 0 auto;
+}
+.section-tab.coming-soon { opacity: .65; cursor: not-allowed; }
+.tab-coming-soon { font-size: 9px; color: #aaa; white-space: nowrap; }
+
+.section-tab.coming-soon .tab-label { letter-spacing: .08em; }
+.section-tab.coming-soon .tab-coming-soon { color: rgba(255,255,255,.8); }
+
+/* Shared, accessible navigation: courses home + tree. */
+.course-icon-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.course-icon-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border: 1px solid rgba(255,255,255,.19);
+  border-radius: 10px;
+  background: rgba(14,15,24,.90);
+  color: #e8eaf1;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background .18s, border-color .18s, color .18s;
+}
+.course-icon-btn:hover, .course-icon-btn:focus-visible {
+  background: #252838;
+  border-color: #aaa5c9;
+  color: #fff;
+  outline-offset: 3px;
+}
+.course-icon-btn.is-current {
+  color: #c5a6ff;
+  border-color: rgba(175,130,255,.55);
+}
+.course-icon-btn svg { display: block; pointer-events: none; }
+
+.playback-icon-nav { margin-bottom: 16px; }
+#sidebar-section-name { font-size: 17px; text-shadow: none; }
+#sidebar-section-desc { color: rgba(255,255,255,.64); }
+.tab-label { font-size: 11px; letter-spacing: .07em; }
+.video-title { color: rgba(255,255,255,.80); }
+.tab-coming-soon { font-size: 10px; }

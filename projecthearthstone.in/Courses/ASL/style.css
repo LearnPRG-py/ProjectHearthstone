@@ -1,3 +1,18 @@
+@font-face {
+  font-family: "Cooper Hewitt";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-400-normal.woff2) format("woff2"), url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-400-normal.woff) format("woff");
+}
+@font-face {
+  font-family: "Cooper Hewitt";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-600-normal.woff2) format("woff2"), url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-600-normal.woff) format("woff");
+}
+html, body, button, input, select, textarea { font-family: "Cooper Hewitt", sans-serif; }
 *,
 *::before,
 *::after {
@@ -495,4 +510,354 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: center;
+}
+
+/* ============================================================
+   LESSON CONTENT RENDERER STYLES
+   Used by renderLessonContent() in script.js
+   ============================================================ */
+
+/* --- Video lessons --- */
+.lesson-video-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.lesson-video-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* --- Flashcard lessons --- */
+.fc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 20px;
+  padding: 20px;
+}
+
+.fc-card {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  perspective: 1200px;
+  cursor: pointer;
+  outline: none;
+}
+
+.fc-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  transform-style: preserve-3d;
+}
+
+.fc-card.is-flipped .fc-card-inner {
+  transform: rotateY(180deg);
+}
+
+.fc-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.fc-front {
+  background: #14141e;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.fc-front-text {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.9);
+  text-align: center;
+  padding: 12px;
+  text-transform: capitalize;
+}
+
+.fc-back {
+  background: #000;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transform: rotateY(180deg);
+}
+
+.fc-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+.fc-state {
+  padding: 40px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+}
+
+/* --- Fallback (article/drill/test/reference/dialogue placeholder) --- */
+.lesson-fallback {
+  padding: 40px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.7);
+}
+.lesson-fallback-type {
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  color: rgba(255, 255, 255, 0.4);
+  margin-bottom: 8px;
+}
+.lesson-fallback-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.portal-wrap.coming-soon .portal-svg { cursor: not-allowed; }
+.portal-coming-soon { color: #ddd; background: #161622; border: 1px solid #777; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+#mm-viewport-box { box-sizing: border-box; }
+
+/* HTML canvas and SVG outline are separate layers; canvas pixels are clipped in JS. */
+.portal-render-stage {
+  position: relative;
+  flex: none;
+  transform-origin: center;
+  will-change: transform, filter;
+}
+.portal-render-stage > .portal-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.portal-render-stage > .portal-svg {
+  position: relative;
+  z-index: 1;
+}
+.portal-wrap.coming-soon > .portal-svg { cursor: not-allowed !important; }
+
+/* Keep the glow on the SVG edge, never on the whole canvas layer. */
+.portal-render-stage { will-change: transform; filter: none !important; }
+.portal-render-stage > .portal-svg { will-change: auto; }
+.portal-wrap.locked .portal-lock-icon { transition: none; }
+.portal-wrap.locked:hover .portal-lock-icon { transform: translate(0,-10px); }
+.portal-wrap.coming-soon .portal-coming-soon {
+  position: absolute;
+  top: 88%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #f0f2f7;
+  background: #202530;
+  border: 1px solid #818b9d;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 14px;
+  letter-spacing: .06em;
+  font-weight: 600;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#viewport.map-mode .portal-coming-soon {
+  transform: translateX(-50%) scale(2.1);
+  transform-origin: top center;
+}
+
+
+/* A real HTML button owns portal input. The animated visuals are decorative. */
+.portal-hitbox {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  position: relative;
+  flex: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  cursor: pointer;
+  touch-action: manipulation;
+  color: inherit;
+  font: inherit;
+  pointer-events: auto;
+}
+.portal-hitbox:focus-visible {
+  outline: 2px solid rgba(255,255,255,0.75);
+  outline-offset: 5px;
+  border-radius: 10px;
+}
+.portal-hitbox > .portal-render-stage {
+  display: block;
+  pointer-events: none;
+}
+.portal-hitbox .portal-svg,
+.portal-hitbox .portal-canvas,
+.portal-hitbox .portal-svg * {
+  pointer-events: none !important;
+}
+/* Let clicks pass through the empty space in the tall navigation container. */
+#nav-cluster { pointer-events: none; }
+#nav-cluster .nav-btn { pointer-events: auto; }
+
+/* Shared, accessible navigation: courses home + tree. */
+.course-icon-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.course-icon-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border: 1px solid rgba(255,255,255,.19);
+  border-radius: 10px;
+  background: rgba(14,15,24,.90);
+  color: #e8eaf1;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background .18s, border-color .18s, color .18s;
+}
+.course-icon-btn:hover, .course-icon-btn:focus-visible {
+  background: #252838;
+  border-color: #aaa5c9;
+  color: #fff;
+  outline-offset: 3px;
+}
+.course-icon-btn.is-current {
+  color: #c5a6ff;
+  border-color: rgba(175,130,255,.55);
+}
+.course-icon-btn svg { display: block; pointer-events: none; }
+
+.map-icon-nav { position: fixed; z-index: 250; top: 16px; left: 20px; }
+/* Keep labels out of the animated canvas/SVG layer. */
+.portal-name {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  color: #f2f8f5;
+  font-family: "Cooper Hewitt", sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.23;
+  letter-spacing: .025em;
+  text-transform: uppercase;
+  text-align: center;
+  white-space: normal;
+  width: max-content;
+  max-width: 90%;
+  pointer-events: none;
+  filter: none;
+  text-shadow: none;
+  transform: translate(-50%, -50%);
+}
+.portal-name-open {
+  top: 50%;
+  padding: 6px 10px;
+  background: rgba(7,17,15,.80);
+  border-radius: 5px;
+}
+.portal-name-locked {
+  top: 70%;
+  font-size: 15px;
+  color: #edf0f8;
+}
+.portal-current-lesson {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 310px;
+  max-inline-size: 310px;
+  padding: 9px 13px;
+  background: rgba(8,12,16,.96);
+  box-shadow: none;
+  animation: none;
+  white-space: normal;
+}
+.pcl-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .09em;
+  opacity: 1;
+  color: var(--pcl-color, #b8e8cb);
+}
+.pcl-title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: #f4f5f8;
+  line-height: 1.35;
+  max-width: 280px;
+  overflow: visible;
+  text-overflow: unset;
+  white-space: normal;
+}
+#viewport.map-mode .portal-name {
+  transform: translate(-50%, -50%) scale(2);
+}
+#viewport.map-mode .portal-current-lesson {
+  transform: translateX(-50%) scale(2);
+  transform-origin: top center;
+}
+#scanlines { opacity: .25; }
+#hud-title { color: rgba(255,255,255,.65); text-shadow: none; animation: none; }
+
+/* Portal labels and their status badges form a separate stack BELOW each icon.
+   The fixed-size portal hitbox and SVG stay centered on the original tree node. */
+.portal-name,
+.portal-name-open,
+.portal-name-locked {
+  top: calc(100% + 3px);
+  left: 50%;
+  width: max-content;
+  max-width: none;
+  padding: 4px 9px;
+  font-size: 16px;
+  line-height: 20px;
+  white-space: nowrap;
+  text-align: center;
+  color: #f2f5f8;
+  background: rgba(8, 12, 18, .86);
+  border-radius: 5px;
+  transform: translateX(-50%);
+  transform-origin: top center;
+}
+.portal-wrap.coming-soon .portal-coming-soon,
+.portal-current-lesson {
+  top: calc(100% + 38px);
+  left: 50%;
+  transform: translateX(-50%);
+  transform-origin: top center;
+}
+/* Overview labels are twice their world size, so reserve their full scaled
+   height before positioning the next label. */
+#viewport.map-mode .portal-name {
+  transform: translateX(-50%) scale(2);
+  transform-origin: top center;
+}
+#viewport.map-mode .portal-wrap.coming-soon .portal-coming-soon,
+#viewport.map-mode .portal-current-lesson {
+  top: calc(100% + 65px);
+  transform: translateX(-50%) scale(2);
+  transform-origin: top center;
 }

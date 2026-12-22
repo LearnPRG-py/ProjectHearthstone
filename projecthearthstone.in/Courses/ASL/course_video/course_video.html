@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ASL Course - Playback</title>
     <link rel="stylesheet" href="style.css" />
+        <link rel="icon" type="image/x-icon" href="../../../favicon-package/favicon.ico">
+
   </head>
   <body>
     <canvas id="star-canvas"></canvas>
@@ -81,19 +83,15 @@
 
       <div id="main">
         <div id="video-frame-wrap">
-          <iframe
-            id="video-frame"
-            src="about:blank"
-            allow="
-              accelerometer;
-              autoplay;
-              clipboard-write;
-              encrypted-media;
-              gyroscope;
-              picture-in-picture;
-            "
-            allowfullscreen
-          ></iframe>
+          <!--
+            Lesson content is injected here at runtime by
+            renderLessonContent() in script.js, based on the
+            lesson's `type`:
+              - "video"      -> a YouTube iframe embed
+              - "flashcards" -> a grid of flip-cards
+              - anything else -> a simple placeholder
+          -->
+          <div id="lesson-content-area"></div>
 
           <div id="video-locked-overlay">
             <div class="locked-overlay-icon">

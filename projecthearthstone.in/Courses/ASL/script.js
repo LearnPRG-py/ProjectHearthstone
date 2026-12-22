@@ -2,9 +2,13 @@ let COURSE_DATA = null;
 
 async function loadCourseData() {
   try {
-    const res = await fetch("course-data.json");
+    const res = await fetch("course-data.json", {cache: "no-cache"});
+    if (!res.ok) throw new Error("Course data could not load");
     COURSE_DATA = await res.json();
-  } catch (e) {}
+    COURSE_DATA.sections.forEach((sec, i) => {
+      if (typeof sec.comingsoon !== "boolean") sec.comingsoon = i !== 0;
+    });
+  } catch (e) { console.error("Course map data:", e); COURSE_DATA = null; }
 }
 
 const STORAGE_KEY = "asl_progress_v2";
@@ -166,13 +170,17 @@ function jaggedPoly(cx, cy, size, depth, density, seed) {
 
 const _tickers = [];
 let _masterFrame = 0;
-(function masterLoop() {
+let lastPortalFrame = 0;
+function masterLoop(now) {
   requestAnimationFrame(masterLoop);
+  const dt = lastPortalFrame ? Math.min((now - lastPortalFrame) / 1000, 0.05) : 1/60;
+  lastPortalFrame = now;
   _masterFrame++;
-  for (let i = 0; i < _tickers.length; i++) _tickers[i](_masterFrame);
-})();
+  for (const tick of _tickers) tick(_masterFrame, dt);
+}
+requestAnimationFrame(masterLoop);
 
-function makeRenderer(canvas, cfg) {
+function makeRenderer(canvas, cfg, getPolygon) {
   const ctx = canvas.getContext("2d");
   const W = 240,
     H = 240,
@@ -213,6 +221,8 @@ function makeRenderer(canvas, cfg) {
   let hoverT = 0,
     burstT = 0,
     swirlBoost = 1,
+    swirlTime = 0,
+    pulseTime = 0,
     isHovered = false;
   const wisps = Array.from({length: 18}, (_, i) => ({
     angle: (i / 18) * Math.PI * 2,
@@ -222,16 +232,25 @@ function makeRenderer(canvas, cfg) {
     alpha: 0.18 + (i % 4) * 0.08,
     bright: i % 3 === 0,
   }));
-  function tick(frame) {
-    const t = frame * 0.016;
-    hoverT += ((isHovered ? 1 : 0) - hoverT) * 0.07;
+  function tick(frame, dt = 1/60) {
+    const points = getPolygon().split(" ").map(pair => pair.split(",").map(Number));
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    ctx.beginPath();
+    points.forEach(([x,y], i) => i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y));
+    ctx.closePath();
+    ctx.clip();
+    pulseTime += dt;
+    swirlTime += dt * swirlBoost;
+    const t = pulseTime;
+    hoverT += ((isHovered ? 1 : 0) - hoverT) * (1-Math.exp(-4*dt));
     if (burstT > 0.01) {
-      swirlBoost = 1 + burstT * 5;
-      burstT *= 0.88;
+      swirlBoost = 1 + burstT * 1.6;
+      burstT *= Math.exp(-7*dt);
     } else {
-      swirlBoost += (1 - swirlBoost) * 0.04;
+      swirlBoost += (1 - swirlBoost) * (1-Math.exp(-4*dt));
     }
-    const hB = 1 + hoverT * 1.1;
+    const hB = 0.78 + hoverT * 0.22;
     ctx.fillStyle = darkStr(1);
     ctx.fillRect(0, 0, W, H);
     if (hoverT > 0.02) {
@@ -247,9 +266,9 @@ function makeRenderer(canvas, cfg) {
       const off2 = (arm / 3) * Math.PI * 2,
         rot = 0.22 + arm * 0.09;
       const isBright = arm === 1;
-      for (let step = 0; step < 55; step++) {
-        const frac = step / 55;
-        const angle = off2 + frac * Math.PI * 3.8 + t * rot * swirlBoost;
+      for (let step = 0; step < 38; step++) {
+        const frac = step / 38;
+        const angle = off2 + frac * Math.PI * 3.8 + swirlTime * rot;
         const dist = frac * 95;
         const wx = CX + Math.cos(angle) * dist,
           wy = CY + Math.sin(angle) * dist;
@@ -270,7 +289,7 @@ function makeRenderer(canvas, cfg) {
       const dir = i % 2 === 0 ? 1 : -1;
       const angle =
         w.angle +
-        t * w.speed * dir * (Math.floor(i / 6) + 1) * 1.6 * swirlBoost;
+        swirlTime * w.speed * dir * (Math.floor(i / 6) + 1) * 1.6;
       const r2 = w.radius + Math.sin(t * 0.9 + i) * 9;
       const wx = CX + Math.cos(angle) * r2,
         wy = CY + Math.sin(angle) * r2;
@@ -289,7 +308,7 @@ function makeRenderer(canvas, cfg) {
     const pulse = 0.78 + Math.sin(t * 2.2) * 0.22;
     const coreR = (42 + hoverT * 14) * pulse;
     const cg = ctx.createRadialGradient(CX, CY, 0, CX, CY, coreR);
-    cg.addColorStop(0, brightStr((0.65 + hoverT * 0.25) * pulse * hB));
+    cg.addColorStop(0, brightStr((0.43 + hoverT * 0.13) * pulse * hB));
     cg.addColorStop(0.28, midStr(0.3));
     cg.addColorStop(0.65, midStr(0.07));
     cg.addColorStop(1, midStr(0));
@@ -297,20 +316,21 @@ function makeRenderer(canvas, cfg) {
     ctx.fillRect(0, 0, W, H);
     const pr = (4 + hoverT * 3) * pulse;
     const pp = ctx.createRadialGradient(CX, CY, 0, CX, CY, pr * 3.5);
-    pp.addColorStop(0, "rgba(255,255,255,1)");
+    pp.addColorStop(0, "rgba(255,255,255,0.65)");
     pp.addColorStop(0.35, brightStr(0.85));
     pp.addColorStop(1, brightStr(0));
     ctx.fillStyle = pp;
     ctx.fillRect(0, 0, W, H);
     if (burstT > 0.01) {
       const bf = ctx.createRadialGradient(CX, CY, 0, CX, CY, 135);
-      bf.addColorStop(0, brightStr(Math.min(burstT * 1.1, 1)));
+      bf.addColorStop(0, brightStr(Math.min(burstT * 0.55, 0.55)));
       bf.addColorStop(0.15, brightStr(burstT * 0.9));
       bf.addColorStop(0.45, midStr(burstT * 0.45));
       bf.addColorStop(1, midStr(0));
       ctx.fillStyle = bf;
       ctx.fillRect(0, 0, W, H);
     }
+    ctx.restore();
   }
   _tickers.push(tick);
   return {
@@ -323,6 +343,54 @@ function makeRenderer(canvas, cfg) {
   };
 }
 
+// Impact animation uses direct DOM transforms, no Web Animations dependency.
+// The map and background move together; the fixed navigation/minimap do not.
+const PORTAL_IMPACT = {
+  shakePixels: 22,
+  shakeDuration: 440,
+  enterDelay: 760,
+  respectReducedMotion: false
+};
+let portalEntering = false;
+// Browser Back may restore this exact document from its back/forward cache.
+window.addEventListener("pageshow", event => {
+  if (event.persisted) portalEntering = false;
+});
+function shakePortalScreen() {
+  if (PORTAL_IMPACT.respectReducedMotion &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const layers = ["viewport", "star-canvas", "ambient-layer"]
+    .map(id => document.getElementById(id))
+    .filter(Boolean)
+    .map(el => ({
+      el,
+      transform: el.style.getPropertyValue("transform"),
+      priority: el.style.getPropertyPriority("transform")
+    }));
+  const started = performance.now();
+  function shake(now) {
+    const elapsed = Math.max(0, now - started);
+    const progress = Math.min(elapsed / PORTAL_IMPACT.shakeDuration, 1);
+    if (progress >= 1) {
+      for (const {el, transform, priority} of layers) {
+        if (transform) el.style.setProperty("transform", transform, priority);
+        else el.style.removeProperty("transform");
+      }
+      return;
+    }
+    const strength = PORTAL_IMPACT.shakePixels * Math.pow(1-progress, 1.5);
+    const x = strength * Math.cos(elapsed * 0.069);
+    const y = strength * 0.62 * Math.sin(elapsed * 0.095 + 0.8);
+    for (const {el, transform} of layers) {
+      el.style.setProperty("transform",
+        `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) ${transform}`.trim(),
+        "important");
+    }
+    requestAnimationFrame(shake);
+  }
+  shake(started);
+}
+
 let _uid = 0;
 function initPortal(wrapEl) {
   const id = ++_uid;
@@ -330,68 +398,61 @@ function initPortal(wrapEl) {
   const cfg = THEMES[theme] || THEMES.arcane;
   const depth = 24;
   const isTop = wrapEl.classList.contains("boss");
-  const isLocked = wrapEl.classList.contains("locked");
+  const portalIdx = Number(wrapEl.dataset.idx);
+  const section = COURSE_DATA?.sections?.[portalIdx];
+  const comingSoon = section ? section.comingsoon === true : portalIdx > 0;
+  const isLocked = comingSoon || wrapEl.classList.contains("locked");
+  wrapEl.classList.toggle("coming-soon", comingSoon);
+  wrapEl.setAttribute("aria-disabled", String(isLocked));
   const polySize = isTop ? 190 : 155;
   const svgSize = isTop ? 280 : 240;
 
   if (isLocked) {
     const lid = id;
-    const lockedLabel = wrapEl.dataset.label || "Locked";
+    const lockedLabel = section?.label || PORTALS[portalIdx]?.label || wrapEl.dataset.label || "Locked";
     const pts = jaggedPoly(120, 120, polySize, depth, 14, 42.7);
     wrapEl.innerHTML = `
       <svg class="portal-svg" id="sv${lid}" width="${svgSize}" height="${svgSize}" viewBox="0 0 240 240" style="cursor:default;overflow:visible;">
         <defs>
-          <clipPath id="cl${lid}"><polygon id="cp${lid}"/></clipPath>
           <radialGradient id="lg${lid}" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#1a1a22" stop-opacity="1"/>
-            <stop offset="100%" stop-color="#06060a" stop-opacity="1"/>
+            <stop offset="0%" stop-color="#28303d" stop-opacity="1"/>
+            <stop offset="100%" stop-color="#11141d" stop-opacity="1"/>
           </radialGradient>
         </defs>
-        <g clip-path="url(#cl${lid})"><polygon id="ibg${lid}" fill="url(#lg${lid})"/></g>
-        <polygon id="em${lid}" fill="none" stroke="#3a3a4a" stroke-width="1.6" stroke-linejoin="miter" opacity="0.9"/>
+        <polygon id="ibg${lid}" fill="url(#lg${lid})"/>
+        <polygon id="em${lid}" fill="none" stroke="#69748a" stroke-width="2.2" stroke-linejoin="miter" opacity="0.9"/>
         <polygon id="eh${lid}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-linejoin="miter" stroke-width="0.5"/>
-        <g class="portal-lock-icon" id="lk${lid}" opacity="0.45">
-          <path d="M100,118 L100,108 A20,20 0 0,1 140,108 L140,118" fill="none" stroke="#888899" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-          <rect x="93" y="117" width="54" height="40" rx="6" fill="#1e1e2a" stroke="#888899" stroke-width="2.5"/>
-          <circle cx="120" cy="134" r="6" fill="#888899" opacity="0.9"/>
-          <rect x="117.5" y="134" width="5" height="10" rx="2" fill="#888899" opacity="0.9"/>
+        <g class="portal-lock-icon" id="lk${lid}" opacity="1" transform="translate(0,-10)">
+          <path d="M100,118 L100,108 A20,20 0 0,1 140,108 L140,118" fill="none" stroke="#c1c9da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="93" y="117" width="54" height="40" rx="6" fill="#1e1e2a" stroke="#c1c9da" stroke-width="2.5"/>
+          <circle cx="120" cy="134" r="6" fill="#c1c9da" opacity="0.9"/>
+          <rect x="117.5" y="134" width="5" height="10" rx="2" fill="#c1c9da" opacity="0.9"/>
         </g>
-        <text
-          x="120" y="172"
-          text-anchor="middle" dominant-baseline="middle"
-          font-family="'Cinzel', 'Palatino Linotype', serif"
-          font-size="${lockedLabel.length > 10 ? 9 : 10}"
-          font-weight="600"
-          letter-spacing="0.10em"
-          fill="rgba(180,180,200,0.38)"
-          style="text-transform:uppercase; pointer-events:none;"
-        >${lockedLabel}</text>
+
       </svg>
+      <span class="portal-name portal-name-locked"></span>
+      ${comingSoon ? '<span class="portal-coming-soon">Coming soon</span>' : ''}
     `;
-    ["cp", "ibg", "em", "eh"].forEach((pfx) => {
+    wrapEl.querySelector(".portal-name").textContent = lockedLabel;
+    ["ibg", "em", "eh"].forEach((pfx) => {
       const el = document.getElementById(pfx + lid);
       if (el) el.setAttribute("points", pts);
     });
     return;
   }
 
-  const allWrapsNow = Array.from(document.querySelectorAll(".portal-wrap"));
-  const portalIdx = allWrapsNow.indexOf(wrapEl);
-  const section =
-    COURSE_DATA && COURSE_DATA.sections
-      ? COURSE_DATA.sections[portalIdx]
-      : null;
   const sectionLabel = section ? section.label : wrapEl.dataset.label || theme;
   const sectionColor = section ? section.color : cfg.bright;
   const sectionKey = section ? section.key : String(portalIdx + 1);
 
   wrapEl.innerHTML = `
+    <button type="button" class="portal-hitbox" style="width:${svgSize}px;height:${svgSize}px">
+    <span class="portal-render-stage" style="width:${svgSize}px;height:${svgSize}px">
+    <canvas class="portal-canvas" id="cv${id}" width="240" height="240" aria-hidden="true"></canvas>
     <svg class="portal-svg" id="sv${id}" width="${svgSize}" height="${svgSize}" viewBox="0 0 240 240">
       <defs>
-        <clipPath id="cl${id}"><polygon id="cp${id}"/></clipPath>
-        <filter id="fe${id}" x="-60%" y="-60%" width="220%" height="220%">
-          <feGaussianBlur stdDeviation="4.5" result="b"/>
-          <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          <filter id="fe${id}" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="2.4"/>
         </filter>
         <filter id="fh${id}" x="-60%" y="-60%" width="220%" height="220%">
           <feGaussianBlur stdDeviation="9" result="b"/>
@@ -402,30 +463,23 @@ function initPortal(wrapEl) {
           <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
         </filter>
       </defs>
-      <g clip-path="url(#cl${id})"><foreignObject width="240" height="240">
-        <canvas id="cv${id}" xmlns="http://www.w3.org/1999/xhtml" width="240" height="240" style="display:block"/>
-      </foreignObject>
       <polygon id="ha${id}" fill="none" stroke-linejoin="miter" stroke-width="14" filter="url(#fh${id})" opacity="0"/>
-      <polygon id="eg${id}" fill="none" stroke-linejoin="miter" stroke-width="7" filter="url(#fe${id})" opacity="0.6"/>
-      <polygon id="em${id}" fill="none" stroke-linejoin="miter" stroke-width="1.8" opacity="1"/>
+      <polygon id="eg${id}" fill="none" stroke-linejoin="miter" stroke-width="3.2" filter="url(#fe${id})" opacity="0.23"/>
+      <polygon id="em${id}" fill="none" stroke-linejoin="miter" stroke-width="1.4" opacity="0.86"/>
       <polygon id="eh${id}" fill="none" stroke="rgba(255,255,255,0.4)" stroke-linejoin="miter" stroke-width="0.6"/>
-      <text
-        x="120" y="${isTop ? 128 : 122}"
-        text-anchor="middle" dominant-baseline="middle"
-        font-size="${isTop ? 14 : sectionLabel.length > 10 ? 10 : 12}"
-        font-weight="700"
-        letter-spacing="0.10em"
-        fill="${sectionColor}"
-        opacity="0.92"
-        filter="url(#ftxt${id})"
-        style="text-transform:uppercase; pointer-events:none; paint-order:stroke fill;"
-        stroke="rgba(0,0,0,0.5)" stroke-width="3" stroke-linejoin="round"
-      >${sectionLabel}</text>
+
     </svg>
+    </span>
+    <span class="portal-name portal-name-open"></span>
+    </button>
   `;
 
-  const svg = document.getElementById("sv" + id);
-  const cp = document.getElementById("cp" + id);
+  const hitbox = wrapEl.querySelector(".portal-hitbox");
+  const stage = wrapEl.querySelector(".portal-render-stage");
+  hitbox.setAttribute("aria-label", `Open ${sectionLabel}`);
+  hitbox.querySelector(".portal-name").textContent = sectionLabel;
+  // Inner visuals must not steal the button's pointer or touch events.
+  stage.style.pointerEvents = "none";
   const ha = document.getElementById("ha" + id);
   const eg = document.getElementById("eg" + id);
   const em = document.getElementById("em" + id);
@@ -438,8 +492,8 @@ function initPortal(wrapEl) {
 
   let seedA = Math.random() * 999,
     seedB = seedA + 40 + Math.random() * 60;
-  let pA = jaggedPoly(120, 120, polySize, 28, 14, seedA);
-  let pB = jaggedPoly(120, 120, polySize, 28, 14, seedB);
+  let pA = jaggedPoly(120, 120, polySize, 19, 14, seedA);
+  let pB = jaggedPoly(120, 120, polySize, 19, 14, seedB);
   let mT = 0,
     hov = false;
   let svgScale = 1,
@@ -469,115 +523,110 @@ function initPortal(wrapEl) {
       )
       .join(" ");
   }
+  let currentPolygon = pA;
   function setPoly(pts) {
-    [cp, ha, eg, em, eh].forEach((el) => el.setAttribute("points", pts));
+    currentPolygon = pts;
+    [ha, eg, em, eh].forEach((el) => el.setAttribute("points", pts));
   }
   setPoly(pA);
 
-  function animLoop(frame) {
-    if (frame % 3 === 0) {
-      mT += hov ? 0.038 : 0.028;
+  function animLoop(frame, dt = 1/60) {
+    {
+      mT += dt * (hov ? 0.68 : 0.48);
       if (mT >= 1) {
         mT = 0;
         seedA = seedB;
         pA = pB;
         seedB = seedA + 25 + Math.random() * 45;
-        pB = jaggedPoly(120, 120, polySize, hov ? 36 : 28, 14, seedB);
+        pB = jaggedPoly(120, 120, polySize, hov ? 23 : 19, 14, seedB);
       }
       setPoly(interpPts(pA, pB, ss(mT)));
     }
     if (clickPhase === "compress") {
-      clickT += 0.18;
-      svgScaleTarget = lerp(1, 0.82, Math.min(clickT, 1));
+      clickT += dt / 0.105;
+      svgScaleTarget = lerp(1, 0.68, ss(Math.min(clickT, 1)));
       if (clickT >= 1) {
         clickPhase = "explode";
         clickT = 0;
       }
     } else if (clickPhase === "explode") {
-      clickT += 0.14;
-      svgScaleTarget = lerp(0.82, 1.22, ss(Math.min(clickT, 1)));
-      edgeGlowWTarget = 7 + (1 - clickT) * 18;
+      clickT += dt / 0.14;
+      svgScaleTarget = lerp(0.68, 1.36, ss(Math.min(clickT, 1)));
+      edgeGlowWTarget = 3 + (1 - Math.min(clickT,1)) * 3;
       if (clickT >= 1) {
         clickPhase = "settle";
         clickT = 0;
       }
     } else if (clickPhase === "settle") {
-      clickT += 0.06;
-      svgScaleTarget = lerp(1.22, 1, ss(Math.min(clickT, 1)));
+      clickT += dt / 0.32;
+      svgScaleTarget = lerp(1.36, 1, ss(Math.min(clickT, 1)));
       if (clickT >= 1) {
         clickPhase = "idle";
-        svgScaleTarget = hov ? 1.07 : 1;
+        svgScaleTarget = hov ? 1.035 : 1;
       }
     } else {
-      svgScaleTarget = hov ? 1.07 : 1;
+      svgScaleTarget = hov ? 1.035 : 1;
     }
-    const ambientHalo = 0.12 + Math.sin(Date.now() * 0.0018 + id) * 0.06;
-    haOpacityTarget = hov
-      ? 0.42 + Math.sin(Date.now() * 0.003) * 0.15
-      : ambientHalo;
-    svgScale = lerp(svgScale, svgScaleTarget, 0.12);
-    haOpacity = lerp(haOpacity, haOpacityTarget, 0.06);
-    edgeGlowW = lerp(edgeGlowW, edgeGlowWTarget, 0.12);
-    svg.style.transform = `scale(${svgScale.toFixed(4)})`;
-    const glowSize = hov
-      ? (haOpacity * 32).toFixed(1)
-      : (ambientHalo * 16).toFixed(1);
-    svg.style.filter = hov
-      ? `brightness(${(1.15 + haOpacity * 0.3).toFixed(3)}) drop-shadow(0 0 ${glowSize}px ${cfg.edge})`
-      : `brightness(1.04) drop-shadow(0 0 ${glowSize}px ${cfg.edge})`;
-    ha.setAttribute("opacity", haOpacity.toFixed(3));
-    eg.setAttribute("stroke-width", edgeGlowW.toFixed(1));
+    const ease = 1 - Math.exp(-(clickPhase === "idle" ? 8 : 38) * dt);
+    svgScale += (svgScaleTarget - svgScale) * ease;
+    stage.style.transform = `scale(${svgScale.toFixed(4)})`;
+    ha.setAttribute("opacity", "0");
+    const edgePulse = clickPhase === "explode" ? 0.36 * Math.sin(Math.PI * Math.min(clickT, 1)) : 0;
+    eg.setAttribute("opacity", ((hov ? 0.30 : 0.20) + edgePulse).toFixed(2));
+
   }
   _tickers.push(animLoop);
 
-  const ren = makeRenderer(canvas, cfg);
+  const ren = makeRenderer(canvas, cfg, () => currentPolygon);
 
-  svg.addEventListener("mouseenter", () => {
+  wrapEl.addEventListener("mouseenter", () => {
     hov = true;
     wrapEl.classList.add("hovered");
     ren.setHovered(true);
-    seedB = seedA + 20 + Math.random() * 35;
-    pB = jaggedPoly(120, 120, polySize, 32, 14, seedB);
+
   });
-  svg.addEventListener("mouseleave", () => {
+  wrapEl.addEventListener("mouseleave", () => {
     hov = false;
     wrapEl.classList.remove("hovered");
     ren.setHovered(false);
-    seedB = seedA + 30 + Math.random() * 50;
-    pB = jaggedPoly(120, 120, polySize, depth, 14, seedB);
+
   });
-  svg.addEventListener("click", () => {
-    if (clickPhase !== "idle") return;
+  hitbox.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (portalEntering || wrapEl.classList.contains("locked") || section?.comingsoon || !section) return;
+
+    portalEntering = true;
     clickPhase = "compress";
     clickT = 0;
-    ren.burst();
-    flashOverlay.style.background = cfg.flash;
-    flashOverlay.classList.remove("flash");
-    void flashOverlay.offsetWidth;
-    flashOverlay.classList.add("flash");
-    document.body.style.transform = "translate(3px,-2px)";
+
+    // Start the visible shake synchronously in the actual click handler.
+    // A failure in the optional effects must not block lesson navigation.
+    try { shakePortalScreen(); } catch (err) { console.warn("Portal shake:", err); }
     setTimeout(() => {
-      document.body.style.transform = "translate(-2px,3px)";
-    }, 40);
-    setTimeout(() => {
-      document.body.style.transform = "translate(2px,-1px)";
-    }, 80);
-    setTimeout(() => {
-      document.body.style.transform = "translate(0,0)";
-    }, 120);
+      try {
+        ren.burst();
+        flashOverlay.style.background = cfg.edge + "66";
+        flashOverlay.classList.remove("flash");
+        void flashOverlay.offsetWidth;
+        flashOverlay.classList.add("flash");
+      } catch (err) {
+        console.warn("Portal burst:", err);
+      }
+    }, 105);
     try {
       localStorage.setItem("asl_current_section", sectionKey);
     } catch (e) {}
     setTimeout(() => {
-      window.location.href = `course_video/course_video.html?section=${sectionKey}`;
-    }, 480);
+      window.location.href = `course_video/course_video.html?section=${encodeURIComponent(sectionKey)}`;
+    }, PORTAL_IMPACT.enterDelay);
   });
 }
 
 function unlockNextPortal() {
   const wraps = Array.from(document.querySelectorAll(".portal-wrap"));
   const nextWrap = wraps[unlockedCount];
-  if (!nextWrap || !nextWrap.classList.contains("locked")) return;
+  if (!nextWrap || COURSE_DATA?.sections?.[unlockedCount]?.comingsoon || !nextWrap.classList.contains("locked")) return;
 
   nextWrap.style.opacity = "0";
   nextWrap.style.transition =
@@ -596,7 +645,6 @@ function unlockNextPortal() {
 
   unlockedCount++;
   saveProgress(unlockedCount);
-  updateProgressDots();
 
   const theme = nextWrap.dataset.theme || "arcane";
   const cfg = THEMES[theme] || THEMES.arcane;
@@ -610,15 +658,14 @@ function unlockNextPortal() {
 
 function applyInitialLockState() {
   document.querySelectorAll(".portal-wrap").forEach((wrap, i) => {
-    wrap.classList.toggle("locked", i >= unlockedCount);
+    const comingSoon = COURSE_DATA?.sections?.[i]?.comingsoon === true;
+    wrap.classList.toggle("coming-soon", comingSoon);
+    wrap.classList.toggle("locked", comingSoon || i >= unlockedCount);
   });
 }
 
-function updateProgressDots() {
-  document.querySelectorAll(".pdot").forEach((dot, i) => {
-    dot.classList.toggle("on", i < unlockedCount);
-  });
-}
+// Progress is tracked in localStorage; the seven decorative dots are not needed.
+document.getElementById("progress-bar")?.remove();
 
 const WORLD_W = 3200;
 const WORLD_H = 3200;
@@ -657,23 +704,22 @@ let mapMode = false;
 
 world.style.transformOrigin = "0 0";
 
+let cameraEndTimer;
 function commitTransform(animated, duration) {
   const dur = duration !== undefined ? duration : animated ? 0.82 : 0;
-  if (animated) {
-    isFlying = true;
-    world.style.transition = `transform ${dur}s cubic-bezier(0.4,0,0.2,1)`;
-  } else {
-    world.style.transition = "none";
-  }
+  clearTimeout(cameraEndTimer);
+  isFlying = animated;
+  world.style.transition = animated
+    ? `transform ${dur}s cubic-bezier(0.4,0,0.2,1)`
+    : "none";
   world.style.transform = `translate(${tx}px,${ty}px) scale(${camScale})`;
   updateMinimap();
   if (animated) {
-    const onEnd = () => {
-      world.removeEventListener("transitionend", onEnd);
+    cameraEndTimer = setTimeout(() => {
       world.style.transition = "none";
       isFlying = false;
-    };
-    world.addEventListener("transitionend", onEnd);
+      updateMinimap();
+    }, dur * 1000 + 50);
   }
 }
 
@@ -714,8 +760,8 @@ function flyToMap() {
   viewport.classList.add("map-mode");
   const pad = 60;
   const targetScale = Math.min(
-    (window.innerWidth - pad * 2) / WORLD_W,
-    (window.innerHeight - pad * 2) / WORLD_H,
+    Math.max(1, window.innerWidth - pad * 2) / WORLD_W,
+    Math.max(1, window.innerHeight - pad * 2) / WORLD_H,
   );
   camScale = targetScale;
   tx = (window.innerWidth - WORLD_W * camScale) / 2;
@@ -739,19 +785,27 @@ function applyTransform(animated) {
 }
 
 function updateMinimap() {
-  const scaleX = MM_W / WORLD_W,
-    scaleY = MM_H / WORLD_H;
-  mmVPBox.style.left = -tx * scaleX + "px";
-  mmVPBox.style.top = -ty * scaleY + "px";
-  mmVPBox.style.width = window.innerWidth * scaleX + "px";
-  mmVPBox.style.height = window.innerHeight * scaleY + "px";
+  const w = world.getBoundingClientRect();
+  const v = viewport.getBoundingClientRect();
+  if (!w.width || !w.height) return;
+  const clamp01 = n => Math.max(0, Math.min(1, n));
+  const left = clamp01((v.left - w.left) / w.width);
+  const right = clamp01((v.right - w.left) / w.width);
+  const top = clamp01((v.top - w.top) / w.height);
+  const bottom = clamp01((v.bottom - w.top) / w.height);
+  mmVPBox.style.left = left * 100 + "%";
+  mmVPBox.style.top = top * 100 + "%";
+  mmVPBox.style.width = (right-left) * 100 + "%";
+  mmVPBox.style.height = (bottom-top) * 100 + "%";
 }
+
+_tickers.push(() => { if (isFlying) updateMinimap(); });
 
 PORTALS.forEach((p) => {
   const dot = document.createElement("div");
   dot.className = "mm-dot";
-  dot.style.left = (p.x / WORLD_W) * MM_W + "px";
-  dot.style.top = (p.y / WORLD_H) * MM_H + "px";
+  dot.style.left = (p.x / WORLD_W) * 100 + "%";
+  dot.style.top = (p.y / WORLD_H) * 100 + "%";
   dot.style.background = `rgb(${p.color})`;
   dot.style.boxShadow = `0 0 5px rgb(${p.color})`;
   minimap.appendChild(dot);
@@ -759,7 +813,6 @@ PORTALS.forEach((p) => {
 
 applyInitialLockState();
 flyToMap();
-updateProgressDots();
 
 viewport.addEventListener("mousedown", (e) => {
   if (e.target.closest(".portal-wrap")) return;
@@ -801,7 +854,8 @@ let touchStartX, touchStartY, touchStartTx, touchStartTy;
 viewport.addEventListener(
   "touchstart",
   (e) => {
-    touchStartX = e.touches[0].clientX;
+    touchStartX = e.target.closest(".portal-hitbox") ? null : e.touches[0].clientX;
+    if (touchStartX === null) return;
     touchStartY = e.touches[0].clientY;
     touchStartTx = tx;
     touchStartTy = ty;
@@ -811,6 +865,7 @@ viewport.addEventListener(
 viewport.addEventListener(
   "touchmove",
   (e) => {
+    if (touchStartX === null || touchStartX === undefined) return;
     tx = touchStartTx + (e.touches[0].clientX - touchStartX);
     ty = touchStartTy + (e.touches[0].clientY - touchStartY);
     applyTransform(false);
@@ -830,15 +885,28 @@ viewport.addEventListener(
 );
 
 window.addEventListener("resize", () => {
+  if (mapMode) { flyToMap(); return; }
   clampCamera();
   commitTransform(false);
   updateMinimap();
 });
 
-document.getElementById("btn-courses").addEventListener("click", () => {
-  window.location.href = "../index.html";
-});
-document.getElementById("btn-home").addEventListener("click", flyToMap);
+function installCourseNavigation() {
+  const oldCourses = document.getElementById("btn-courses");
+  const homeHref = "../index.html";
+  oldCourses?.closest(".nav-row")?.remove();
+  document.getElementById("btn-home")?.remove();
+  const nav = document.createElement("nav");
+  nav.className = "course-icon-nav map-icon-nav";
+  nav.setAttribute("aria-label", "Course navigation");
+  nav.innerHTML = `
+    <a class="course-icon-btn" href="${homeHref}" title="All courses" aria-label="All courses"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/></svg></a>
+    <button type="button" class="course-icon-btn is-current" id="btn-tree-map" title="Course tree" aria-label="Course tree" aria-current="page"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-6 7h3l-5 6h6v5h4v-5h6l-5-6h3z"/></svg></button>
+  `;
+  document.body.appendChild(nav);
+  nav.querySelector("#btn-tree-map").addEventListener("click", flyToMap);
+}
+installCourseNavigation();
 document
   .getElementById("btn-current")
   .addEventListener("click", () => centerOnPortal(unlockedCount - 1, true));
@@ -858,6 +926,21 @@ document
 
 loadCourseData().then(() => {
   if (COURSE_DATA && COURSE_DATA.sections) {
+    // Restore access if an already-completed section's successor is released later.
+    let done = [];
+    try { done = JSON.parse(localStorage.getItem("asl_video_progress_v2") || "[]"); } catch {}
+    if (!Array.isArray(done)) done = [];
+    let available = 0;
+    for (const sec of COURSE_DATA.sections.slice(0, PORTALS.length)) {
+      if (sec.comingsoon) break;
+      if (available > 0 && available >= unlockedCount) {
+        const previous = COURSE_DATA.sections[available - 1];
+        if (!done.includes(previous.videos[previous.videos.length - 1]?.id)) break;
+      }
+      available++;
+    }
+    unlockedCount = Math.max(1, available);
+    applyInitialLockState();
     injectWorldDecorations();
     document.querySelectorAll(".portal-wrap").forEach((el, i) => {
       const sec = COURSE_DATA.sections[i];
@@ -865,11 +948,17 @@ loadCourseData().then(() => {
         el.dataset.theme = sec.theme;
         el.dataset.label = sec.label;
       }
-      initPortal(el);
+      try { initPortal(el); } catch (err) {
+        console.error("Portal rendering failed:", i, err);
+        el.textContent = sec?.label || PORTALS[i]?.label || "Section";
+      }
     });
     injectCurrentLessonBadge();
   } else {
-    document.querySelectorAll(".portal-wrap").forEach((el) => initPortal(el));
+    document.querySelectorAll(".portal-wrap").forEach((el) => {
+      el.classList.add("locked");
+      initPortal(el);
+    });
   }
 });
 
@@ -898,8 +987,9 @@ function injectCurrentLessonBadge() {
   badge.className = "portal-current-lesson";
   badge.innerHTML = `
     <div class="pcl-eyebrow">Current Lesson</div>
-    <div class="pcl-title">${video.title}</div>
+    <div class="pcl-title"></div>
   `;
+  badge.querySelector(".pcl-title").textContent = video.title;
   badge.style.setProperty("--pcl-color", section.color);
   targetWrap.appendChild(badge);
 }
@@ -1155,3 +1245,171 @@ function injectWorldDecorations() {
     document.body.appendChild(el);
   }
 })();
+
+/* ============================================================
+   LESSON CONTENT RENDERER
+   ------------------------------------------------------------
+   Given a lesson entry from course-data.json, renders the right
+   content into a container element based on the entry's `type`:
+
+     "video"      -> embeds the YouTube clip
+     "flashcards" -> fetches the folder's manifest.json and
+                     renders a grid of flip-cards (front = parsed
+                     file name, back = the .mp4 clip)
+     anything else -> a simple placeholder (article/drill/test/
+                       reference/dialogue aren't wired up yet)
+
+   Call renderLessonContent(video, containerEl) from wherever the
+   lesson is actually opened (e.g. course_video.js). Also exposed
+   as window.renderLessonContent for that page to use.
+   ============================================================ */
+
+function parseFlashcardLabel(filename) {
+  const noExt = filename.replace(/\.[^/.]+$/, "");
+  const decoded = decodeURIComponent(noExt);
+  return decoded.replace(/[_-]+/g, " ").trim().replace(/\s+/g, " ");
+}
+
+function youtubeEmbedUrl(url) {
+  try {
+    const u = new URL(url);
+    let id = "";
+    if (u.hostname.includes("youtu.be")) {
+      id = u.pathname.slice(1);
+    } else if (u.searchParams.get("v")) {
+      id = u.searchParams.get("v");
+    } else {
+      const m = u.pathname.match(/\/embed\/([^/?]+)/);
+      if (m) id = m[1];
+    }
+    return id ? `https://www.youtube.com/embed/${id}` : url;
+  } catch (e) {
+    return url;
+  }
+}
+
+function renderVideoLesson(video, container) {
+  container.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.className = "lesson-video-wrap";
+  const iframe = document.createElement("iframe");
+  iframe.className = "lesson-video-frame";
+  iframe.src = youtubeEmbedUrl(video.youtube);
+  iframe.title = video.title || "Lesson video";
+  iframe.allow =
+    "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+  iframe.allowFullscreen = true;
+  wrap.appendChild(iframe);
+  container.appendChild(wrap);
+}
+
+function buildFlashcard(filename, folder) {
+  const label = parseFlashcardLabel(filename);
+  const src = folder + filename;
+
+  const cardEl = document.createElement("div");
+  cardEl.className = "fc-card";
+  cardEl.setAttribute("role", "button");
+  cardEl.setAttribute("tabindex", "0");
+  cardEl.setAttribute("aria-label", `Flashcard: ${label}`);
+
+  const inner = document.createElement("div");
+  inner.className = "fc-card-inner";
+
+  const front = document.createElement("div");
+  front.className = "fc-face fc-front";
+  const frontText = document.createElement("span");
+  frontText.className = "fc-front-text";
+  frontText.textContent = label;
+  front.appendChild(frontText);
+
+  const back = document.createElement("div");
+  back.className = "fc-face fc-back";
+  const vid = document.createElement("video");
+  vid.className = "fc-video";
+  vid.src = src;
+  vid.controls = true;
+  vid.playsInline = true;
+  vid.preload = "none";
+  back.appendChild(vid);
+
+  inner.appendChild(front);
+  inner.appendChild(back);
+  cardEl.appendChild(inner);
+
+  const toggle = () => {
+    const flipping = !cardEl.classList.contains("is-flipped");
+    cardEl.classList.toggle("is-flipped", flipping);
+    if (flipping) {
+      vid.currentTime = 0;
+      vid.play().catch(() => {});
+    } else {
+      vid.pause();
+    }
+  };
+  cardEl.addEventListener("click", toggle);
+  cardEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      toggle();
+    }
+  });
+
+  return cardEl;
+}
+
+async function renderFlashcardLesson(video, container) {
+  container.innerHTML = `<div class="fc-state fc-state-loading">Loading flashcards…</div>`;
+  const folder =
+    video.folder && video.folder.endsWith("/")
+      ? video.folder
+      : `${video.folder || ""}/`;
+
+  try {
+    const res = await fetch(`${folder}manifest.json`);
+    if (!res.ok) throw new Error(`Manifest fetch failed: ${res.status}`);
+    const data = await res.json();
+    const files = Array.isArray(data) ? data : data.files;
+    if (!Array.isArray(files) || files.length === 0) {
+      throw new Error("Manifest contained no files");
+    }
+
+    container.innerHTML = "";
+    const grid = document.createElement("div");
+    grid.className = "fc-grid";
+    files.forEach((filename) => {
+      grid.appendChild(buildFlashcard(filename, folder));
+    });
+    container.appendChild(grid);
+  } catch (err) {
+    console.error("Flashcard load error:", err);
+    container.innerHTML = `<div class="fc-state fc-state-error">Couldn't load flashcards${
+      err.message ? `: ${err.message}` : ""
+    }</div>`;
+  }
+}
+
+function renderFallbackLesson(video, container) {
+  container.innerHTML = "";
+  const el = document.createElement("div");
+  el.className = "lesson-fallback";
+  el.innerHTML = `
+    <div class="lesson-fallback-type">${(video.type || "content").toUpperCase()}</div>
+    <div class="lesson-fallback-title">${video.title || ""}</div>
+  `;
+  container.appendChild(el);
+}
+
+function renderLessonContent(video, container) {
+  if (!video || !container) return;
+  switch (video.type) {
+    case "video":
+      return renderVideoLesson(video, container);
+    case "flashcards":
+      return renderFlashcardLesson(video, container);
+    default:
+      return renderFallbackLesson(video, container);
+  }
+}
+
+window.renderLessonContent = renderLessonContent;
