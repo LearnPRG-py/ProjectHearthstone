@@ -422,11 +422,38 @@ function initPortal(wrapEl) {
         <polygon id="ibg${lid}" fill="url(#lg${lid})"/>
         <polygon id="em${lid}" fill="none" stroke="#69748a" stroke-width="2.2" stroke-linejoin="miter" opacity="0.9"/>
         <polygon id="eh${lid}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-linejoin="miter" stroke-width="0.5"/>
-        <g class="portal-lock-icon" id="lk${lid}" opacity="1" transform="translate(0,-10)">
-          <path d="M100,118 L100,108 A20,20 0 0,1 140,108 L140,118" fill="none" stroke="#c1c9da" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-          <rect x="93" y="117" width="54" height="40" rx="6" fill="#1e1e2a" stroke="#c1c9da" stroke-width="2.5"/>
-          <circle cx="120" cy="134" r="6" fill="#c1c9da" opacity="0.9"/>
-          <rect x="117.5" y="134" width="5" height="10" rx="2" fill="#c1c9da" opacity="0.9"/>
+        <g class="portal-lock-icon"
+          id="lk${lid}"
+          opacity="1"
+          transform="translate(0,-10)">
+
+          <path
+            d="M100,118 L100,108 A20,20 0 0,1 140,108 L140,118"
+            fill="none"
+            stroke="#c1c9da"
+            stroke-width="5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+
+          <rect
+            x="93" y="117"
+            width="54" height="40"
+            rx="6"
+            fill="#1e1e2a"
+            stroke="#c1c9da"
+            stroke-width="4.5"
+          />
+
+          <circle cx="120" cy="134" r="6" fill="#c1c9da"/>
+
+          <rect
+            x="117" y="134"
+            width="6" height="10"
+            rx="2"
+            fill="#c1c9da"
+          />
+
         </g>
 
       </svg>

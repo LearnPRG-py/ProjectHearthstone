@@ -804,8 +804,9 @@ body {
   scrollbar-width: thin;
   scrollbar-color: var(--col) transparent;
 
-  padding-bottom: 72px;
+  padding-bottom: 0;
 }
+
 
 .reference-chart-image {
   display: block;

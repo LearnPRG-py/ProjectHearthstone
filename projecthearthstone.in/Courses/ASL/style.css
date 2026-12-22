@@ -861,3 +861,12 @@ body {
   transform: translateX(-50%) scale(2);
   transform-origin: top center;
 }
+
+
+.portal-wrap.locked .portal-lock-icon,
+.portal-wrap.locked:hover .portal-lock-icon {
+  transform: translate(0, -10px) !important;
+  opacity: 1 !important;
+  transition: none;
+  shape-rendering: geometricPrecision;
+}
