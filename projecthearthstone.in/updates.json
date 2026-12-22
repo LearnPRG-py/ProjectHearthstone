@@ -1,5 +1,12 @@
 [ 
   {
+    "title": "ASL Course Release",
+    "description": "We have released the first section of the ASL course! Check it out in the Courses Page!",
+    "date": "12-22-2026",
+    "image": "images/homepage/updates_default.png",
+    "importance": 1
+  },
+  {
     "title": "Project Hearthstone Website",
     "description": "Release of the Project Hearthstone Website",
     "date": "07-18-2026",
