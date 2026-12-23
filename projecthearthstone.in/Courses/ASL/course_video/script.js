@@ -97,6 +97,7 @@ function buildGlobalVideoList(sections) {
 }
 function isVideoUnlocked(videoId, globalList) {
   const idx = globalList.findIndex((v) => v.id === videoId);
+  if (idx < 0 || courseData?.sections.find(sec => sec.key === globalList[idx].sectionKey)?.comingsoon) return false;
   if (idx === 0) return true;
   return isVideoCompleted(globalList[idx - 1].id);
 }
@@ -115,7 +116,7 @@ function applyTheme(section) {
   const name = document.getElementById("sidebar-section-name");
   name.textContent = section.label;
   name.style.color = section.color;
-  name.style.textShadow = `0 0 28px ${section.color}`;
+  name.style.textShadow = "none";
   document.getElementById("sidebar-section-desc").textContent =
     section.description;
   document.title = `ASL Mastery — ${section.label}`;
@@ -149,7 +150,14 @@ function buildSectionTabs(activeSection) {
     label.textContent = sec.label;
     btn.appendChild(dot);
     btn.appendChild(label);
-    if (isLocked) {
+    btn.disabled = isLocked;
+    if (sec.comingsoon) {
+      btn.classList.add("coming-soon");
+      const badge = document.createElement("span");
+      badge.className = "tab-coming-soon";
+      badge.textContent = "Coming soon";
+      btn.appendChild(badge);
+    } else if (isLocked) {
       const lockIcon = document.createElement("span");
       lockIcon.className = "tab-lock-icon";
       lockIcon.innerHTML = `<svg width="11" height="13" viewBox="0 0 11 13" fill="none">
@@ -185,7 +193,7 @@ function buildVideoList(section, activeIdx) {
     title.textContent = video.title;
     const dur = document.createElement("div");
     dur.className = "video-dur";
-    dur.textContent = video.duration;
+    dur.textContent = video.duration || "";
     info.appendChild(title);
     info.appendChild(dur);
     const statusWrap = document.createElement("div");
@@ -217,43 +225,567 @@ function buildVideoList(section, activeIdx) {
 
 const arrowSvg = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 2l4.5 5L5 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
+/* ============================================================
+   LESSON CONTENT RENDERER
+   ------------------------------------------------------------
+   Dispatches on the lesson's `type`:
+
+     "video"      -> converts the stored YouTube link into a
+                     proper youtube.com/embed/ URL and embeds it
+     "flashcards" -> reads the clip files from the folder given
+                     in course-data.json (the source of truth for
+                     *which* files exist). manifest.json is an
+                     optional per-lesson ORDER HINT only — if a
+                     lesson has a non-empty array there, that
+                     order is used (for files that actually exist,
+                     with anything undiscovered appended at the
+                     end); if the manifest entry is missing or an
+                     empty array, the deck is shuffled instead.
+                     Front = parsed clip name, back = the muted,
+                     non-interactive video, landscape-shaped to
+                     match the clips. The lesson only counts as
+                     done once every card has been flipped.
+     anything else -> a simple placeholder; not built out yet
+   ============================================================ */
+
+// -------------------- Video lessons --------------------
+
+function youtubeEmbedUrl(url) {
+  try {
+    const u = new URL(url);
+    let id = "";
+    if (u.hostname.includes("youtu.be")) {
+      id = u.pathname.slice(1);
+    } else if (u.searchParams.get("v")) {
+      id = u.searchParams.get("v");
+    } else {
+      const m = u.pathname.match(/\/embed\/([^/?]+)/);
+      if (m) id = m[1];
+    }
+    return id ? `https://www.youtube.com/embed/${id}` : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+let youtubeApiPromise = null;
+let activeYoutubePlayer = null;
+let lessonGeneration = 0;
+
+function loadYoutubeAPI() {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (!youtubeApiPromise) {
+    youtubeApiPromise = new Promise((resolve, reject) => {
+      const previous = window.onYouTubeIframeAPIReady;
+      const timeout = setTimeout(() => reject(new Error("YouTube API unavailable")), 15000);
+      window.onYouTubeIframeAPIReady = () => {
+        clearTimeout(timeout);
+        try { if (typeof previous === "function") previous(); }
+        finally { resolve(window.YT); }
+      };
+      const script = document.createElement("script");
+      script.src = "https://www.youtube.com/iframe_api";
+      script.async = true;
+      script.onerror = () => { clearTimeout(timeout); script.remove(); reject(new Error("YouTube API failed to load")); };
+      document.head.appendChild(script);
+    }).catch(err => { youtubeApiPromise = null; throw err; });
+  }
+  return youtubeApiPromise;
+}
+
+function renderVideoLesson(video, container, opts = {}) {
+  container.replaceChildren();
+  const embedBase = youtubeEmbedUrl(video.youtube);
+  if (!embedBase) {
+    container.textContent = "This lesson has no valid video configured.";
+    return;
+  }
+  const wrap = document.createElement("div");
+  wrap.className = "lesson-video-wrap";
+  const iframe = document.createElement("iframe");
+  iframe.id = "video-frame";
+  iframe.className = "lesson-video-frame";
+  const url = new URL(embedBase);
+  url.searchParams.set("enablejsapi", "1");
+  url.searchParams.set("rel", "0");
+  url.searchParams.set("playsinline", "1");
+  if (/^https?:$/.test(location.protocol)) url.searchParams.set("origin", location.origin);
+  iframe.src = url.href;
+  iframe.title = video.title || "Lesson video";
+  iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";
+  iframe.allowFullscreen = true;
+  wrap.appendChild(iframe);
+  container.appendChild(wrap);
+
+  const isCurrent = () => iframe.isConnected && opts.isCurrent?.();
+  const ended = event => {
+    if (isCurrent() && event.data === 0) opts.onVideoEnded?.();
+  };
+  loadYoutubeAPI().then(YT => {
+    if (!isCurrent()) return;
+    activeYoutubePlayer = new YT.Player(iframe, {
+      events: {
+        onStateChange: ended,
+        onReady: event => {
+          if (isCurrent() && event.target.getPlayerState() === YT.PlayerState.ENDED) opts.onVideoEnded?.();
+        },
+        onError: () => {
+          if (isCurrent()) document.getElementById("current-video-meta").textContent = "Video unavailable — try reloading.";
+        }
+      }
+    });
+  }).catch(err => {
+    console.error(err);
+    if (isCurrent()) document.getElementById("current-video-meta").textContent = "Video completion unavailable — reload to reconnect.";
+  });
+}
+
+// -------------------- Flashcard lessons --------------------
+
+// Manifest is now OPTIONAL and only supplies ORDER, shaped like:
+//   { "Lesson Title": ["A.mp4", "C.mp4", "E.mp4", ...], ... }
+// A missing key, or an empty array, means "no preferred order —
+// shuffle the deck instead." Lives alongside course-data.json
+// (one directory up from course_video.html), fetched once and
+// cached. A missing/broken manifest.json is treated as "{}" —
+// lessons with no manifest entry will show a "not configured"
+// error, since there's no way to discover filenames without one
+// (most static hosts don't expose directory listings, so we
+// can't scan the folder — the manifest IS the file list now).
+const MANIFEST_PATH = "../manifest.json";
+let _manifestPromise = null;
+
+function fetchManifest() {
+  if (!_manifestPromise) {
+    // Cache-bust so a stale manifest.json (browser or server cache)
+    // never silently masks edits you've just made to the file.
+    _manifestPromise = fetch(`${MANIFEST_PATH}?t=${Date.now()}`)
+      .then((res) => (res.ok ? res.json() : {}))
+      .catch(() => ({}));
+  }
+  return _manifestPromise;
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function parseFlashcardLabel(filename) {
+  const noExt = filename.replace(/\.[^/.]+$/, "");
+  const decoded = decodeURIComponent(noExt);
+  return decoded.replace(/[_-]+/g, " ").trim().replace(/\s+/g, " ");
+}
+
+function buildFlashcard(filename, folder, onFlipToBack) {
+  const label = parseFlashcardLabel(filename);
+  const src = folder + filename;
+
+  const cardEl = document.createElement("div");
+  cardEl.className = "fc-card";
+  cardEl.setAttribute("role", "button");
+  cardEl.setAttribute("tabindex", "0");
+  cardEl.setAttribute("aria-label", `Flashcard: ${label}. Tap to flip.`);
+
+  const inner = document.createElement("div");
+  inner.className = "fc-card-inner";
+
+  const front = document.createElement("div");
+  front.className = "fc-face fc-front";
+  const frontText = document.createElement("span");
+  frontText.className = "fc-front-text";
+  frontText.textContent = label;
+  const frontHint = document.createElement("span");
+  frontHint.className = "fc-front-hint";
+  frontHint.textContent = "Tap to see the sign";
+  front.appendChild(frontText);
+  front.appendChild(frontHint);
+
+  const back = document.createElement("div");
+  back.className = "fc-face fc-back";
+  const vid = document.createElement("video");
+  vid.className = "fc-video";
+  vid.src = src;
+  vid.muted = true;
+  vid.defaultMuted = true;
+  vid.loop = true;
+  vid.playsInline = true;
+  vid.preload = "auto";
+  vid.draggable = false;
+  vid.tabIndex = -1;
+  vid.setAttribute("disablepictureinpicture", "");
+  vid.setAttribute("controlslist", "nodownload noremoteplayback noplaybackrate");
+  vid.addEventListener("contextmenu", (e) => e.preventDefault());
+  back.appendChild(vid);
+
+  inner.appendChild(front);
+  inner.appendChild(back);
+  cardEl.appendChild(inner);
+
+  let hasFlippedOnce = false;
+  let isLoading = false;
+
+  const toggle = async () => {
+      if (isLoading) return;
+
+      const flipping = !cardEl.classList.contains("is-flipped");
+
+      if (flipping) {
+          isLoading = true;
+
+          try {
+              if (vid.readyState < 3) {
+                  frontHint.textContent = "Loading clip...";
+              }
+
+              if (vid.currentTime !== 0) {
+                  vid.currentTime = 0;
+              }
+
+              // Wait until playback actually begins
+              await vid.play();
+
+              if (!cardEl.isConnected) {
+                  vid.pause();
+                  return;
+              }
+
+              // Only flip once the video is ready
+              cardEl.classList.add("is-flipped");
+
+              if (!hasFlippedOnce) {
+                  hasFlippedOnce = true;
+
+                  if (onFlipToBack) onFlipToBack();
+              }
+
+          } catch (err) {
+              console.error("Flashcard playback failed:", err);
+              frontHint.textContent = "Tap to retry";
+              return;
+          } finally {
+              isLoading = false;
+          }
+
+          frontHint.textContent = "Tap to see the sign";
+
+      } else {
+          cardEl.classList.remove("is-flipped");
+          vid.pause();
+      }
+  };
+  cardEl.addEventListener("click", toggle);
+  cardEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      toggle();
+    }
+  });
+
+  return cardEl;
+}
+
+async function renderFlashcardLesson(video, container, opts = {}) {
+  container.innerHTML = `<div class="fc-state fc-state-loading">Loading flashcards…</div>`;
+
+  if (!video.folder) {
+    container.innerHTML = `<div class="fc-state fc-state-error">No folder set for "${video.title}" in course-data.json</div>`;
+    return;
+  }
+
+  const folder = video.folder.endsWith("/") ? video.folder : `${video.folder}/`;
+
+  try {
+    const manifest = await fetchManifest();
+    if (opts.isCurrent && !opts.isCurrent()) return;
+
+    const key = video.manifestKey || video.title;
+    const rawEntry = manifest[key];
+    // Manifest entries may be a flat array of filenames, e.g.
+    //   ["A.mp4", "C.mp4", ...]
+    // or a [files, folderName] pair, e.g.
+    //   [["A.mp4", "C.mp4", ...], "fingerspelling_a_to_m"]
+    // Either way, unwrap down to just the filename list — the
+    // folder itself always comes from course-data.json's
+    // `video.folder`, never from the manifest's folderName.
+    const manifestFiles =
+      Array.isArray(rawEntry) && Array.isArray(rawEntry[0])
+        ? rawEntry[0]
+        : rawEntry;
+
+    if (!Array.isArray(manifestFiles) || manifestFiles.length === 0) {
+      const available = Object.keys(manifest);
+      console.error(
+        `Manifest key mismatch. Looked up: ${JSON.stringify(key)}. Available keys:`,
+        available,
+      );
+      throw new Error(
+        `No clips listed for "${key}" in manifest.json — check for a typo or hidden character mismatch (see console for available keys)`,
+      );
+    }
+
+    // A manifest list is treated as an explicit, intentional order.
+    // (If you want a lesson shuffled, that's a product decision to
+    // revisit — right now, whatever order the manifest lists is
+    // what's shown.)
+    const files = manifestFiles;
+
+    container.innerHTML = "";
+
+    const total = files.length;
+    const viewed = new Set();
+    let currentIdx = 0;
+
+    const carousel = document.createElement("div");
+    carousel.className = "fc-carousel";
+
+    const stage = document.createElement("div");
+    stage.className = "fc-stage";
+
+    const navRow = document.createElement("div");
+    navRow.className = "fc-nav";
+
+    const prevBtn = document.createElement("button");
+    prevBtn.className = "fc-nav-btn fc-nav-prev";
+    prevBtn.type = "button";
+    prevBtn.setAttribute("aria-label", "Previous card");
+    prevBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 2L4.5 7 9 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+    const counter = document.createElement("div");
+    counter.className = "fc-counter";
+
+    const nextBtn = document.createElement("button");
+    nextBtn.className = "fc-nav-btn fc-nav-next";
+    nextBtn.type = "button";
+    nextBtn.setAttribute("aria-label", "Next card");
+    nextBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 2l4.5 5L5 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+    navRow.appendChild(prevBtn);
+    navRow.appendChild(counter);
+    navRow.appendChild(nextBtn);
+    const cardCache = new Map();
+
+    function getCard(idx) {
+        if (idx < 0 || idx >= total) return null;
+
+        if (!cardCache.has(idx)) {
+            const card = buildFlashcard(files[idx], folder, () => {
+                viewed.add(idx);
+
+                if (viewed.size === total && opts.onDeckComplete) {
+                    opts.onDeckComplete();
+                }
+            });
+
+            cardCache.set(idx, card);
+        }
+
+        return cardCache.get(idx);
+    }
+    function renderCard(idx) {
+        // Pause the previous video
+        stage.querySelectorAll("video").forEach(vid => {
+            vid.pause();
+        });
+
+        stage.innerHTML = "";
+
+        // Retrieve the preloaded flashcard
+        const card = getCard(idx);
+
+        card.classList.remove("is-flipped");
+        stage.appendChild(card);
+
+        counter.textContent = `${idx + 1} / ${total}`;
+        prevBtn.disabled = idx === 0;
+        nextBtn.disabled = idx === total - 1;
+
+        // Preload upcoming flashcards
+        getCard(idx + 1);
+        getCard(idx + 2);
+
+        // Release distant cards to conserve memory
+        for (const [i, cachedCard] of cardCache) {
+            if (i < idx - 1 || i > idx + 2) {
+                const vid = cachedCard.querySelector("video");
+
+                vid.pause();
+                vid.removeAttribute("src");
+                vid.load();
+
+                cardCache.delete(i);
+            }
+        }
+    }
+    prevBtn.addEventListener("click", () => {
+      if (currentIdx > 0) {
+        currentIdx--;
+        renderCard(currentIdx);
+      }
+    });
+    nextBtn.addEventListener("click", () => {
+      if (currentIdx < total - 1) {
+        currentIdx++;
+        renderCard(currentIdx);
+      }
+    });
+
+    carousel.appendChild(stage);
+    carousel.appendChild(navRow);
+    container.appendChild(carousel);
+
+    renderCard(currentIdx);
+
+    // Deck with nothing to view (shouldn't happen given the guard
+    // above, but keep behavior sane) counts as instantly complete.
+    if (total === 0 && opts.onDeckComplete) opts.onDeckComplete();
+  } catch (err) {
+    if (opts.isCurrent && !opts.isCurrent()) return;
+    console.error("Flashcard load error:", err);
+    container.innerHTML = `<div class="fc-state fc-state-error">Couldn't load flashcards${
+      err.message ? `: ${err.message}` : ""
+    }</div>`;
+  }
+}
+
+// -------------------- Fallback (not built out yet) --------------------
+
+function renderFallbackLesson(video, container) {
+  container.innerHTML = "";
+  const el = document.createElement("div");
+  el.className = "lesson-fallback";
+  el.innerHTML = `
+    <div class="lesson-fallback-type">${(video.type || "content").toUpperCase()}</div>
+    <div class="lesson-fallback-title">${video.title || ""}</div>
+  `;
+  container.appendChild(el);
+}
+
+function renderLessonContent(video, container, opts = {}) {
+  if (!video || !container) return;
+
+  switch (video.type) {
+    case "video":
+      return renderVideoLesson(video, container, opts);
+
+    case "flashcards":
+      return renderFlashcardLesson(video, container, opts);
+
+    case "reference":
+      return renderReferenceLesson(video, container);
+
+    default:
+      return renderFallbackLesson(video, container);
+  }
+}
+
+function renderReferenceLesson(video, container) {
+  container.replaceChildren();
+
+  const viewer = document.createElement("div");
+  viewer.className = "reference-chart-viewer";
+  viewer.tabIndex = 0;
+
+  viewer.setAttribute("role", "region");
+  viewer.setAttribute(
+    "aria-label",
+    video.title || "Reference chart"
+  );
+
+  container.appendChild(viewer);
+
+  if (!video.folder) {
+    viewer.textContent =
+      "No reference chart path configured.";
+    return;
+  }
+
+  const img = document.createElement("img");
+
+  img.className = "reference-chart-image";
+  img.alt = video.title || "ASL reference chart";
+
+  img.addEventListener("error", () => {
+    const error = document.createElement("div");
+
+    error.className = "fc-state fc-state-error";
+    error.textContent =
+      `Could not load reference chart: ${video.folder}`;
+
+    viewer.replaceChildren(error);
+  });
+
+  img.src = video.folder;
+  viewer.appendChild(img);
+}
+
 function loadVideo(section, idx) {
+  if (!section || section.comingsoon || !section.videos[idx]) return;
+  const generation = ++lessonGeneration;
+  if (activeYoutubePlayer) {
+    try { activeYoutubePlayer.destroy(); } catch (e) {}
+    activeYoutubePlayer = null;
+  }
   currentSection = section;
   currentVideoIdx = idx;
   const video = section.videos[idx];
   const unlocked = isVideoUnlocked(video.id, globalVideoList);
-  const frame = document.getElementById("video-frame");
+  const contentArea = document.getElementById("lesson-content-area");
+  contentArea.scrollTop = 0;
   const lockedOverlay = document.getElementById("video-locked-overlay");
   const completeBtnWrap = document.getElementById("complete-btn-wrap");
+
+  clearTimeout(window._completeBtnTimer);
+  completeBtnWrap.classList.remove("visible");
+  document.getElementById("complete-btn").disabled = video.type === "video" || video.type === "flashcards" || !unlocked;
+
   if (unlocked) {
-    const url = video.youtube.includes("?")
-      ? video.youtube + "&rel=0&modestbranding=1&enablejsapi=1"
-      : video.youtube + "?rel=0&modestbranding=1&enablejsapi=1";
-    frame.src = url;
+    const alreadyDone = isVideoCompleted(video.id);
+    const isCurrent = () => generation === lessonGeneration;
+    renderLessonContent(video, contentArea, {
+      isCurrent,
+      onDeckComplete: () => {
+        if (isCurrent()) completeCurrentLesson("flashcards");
+      },
+      onVideoEnded: () => {
+        if (isCurrent()) completeCurrentLesson("video-ended");
+      }
+    });
     lockedOverlay.classList.remove("visible");
-    completeBtnWrap.classList.remove("visible");
-    if (!isVideoCompleted(video.id)) {
-      clearTimeout(window._completeBtnTimer);
-      window._completeBtnTimer = setTimeout(
-        () => completeBtnWrap.classList.add("visible"),
-        3000,
-      );
+
+    if (!alreadyDone) {
+      if (video.type === "video") {
+        // No manual button or timer for video lessons.
+      } else if (video.type === "flashcards") {
+        // gated by onDeckComplete above — must flip every card first
+      } else {
+        // other lesson types aren't built out yet; don't block navigation
+        window._completeBtnTimer = setTimeout(
+          () => completeBtnWrap.classList.add("visible"),
+          600,
+        );
+      }
     }
   } else {
-    frame.src = "";
+    contentArea.innerHTML = "";
     lockedOverlay.classList.add("visible");
-    completeBtnWrap.classList.remove("visible");
   }
+
   document.getElementById("current-video-title").textContent = video.title;
-  document.getElementById("current-video-meta").textContent =
-    `${section.label} · ${video.duration}`;
+  document.getElementById("current-video-meta").textContent = video.duration
+    ? `${section.label} · ${video.duration}`
+    : section.label;
   const globalIdx = globalVideoList.findIndex((v) => v.id === video.id);
   const prevExists = globalIdx > 0;
   const nextExists = globalIdx < globalVideoList.length - 1;
   const nextUnlocked =
     nextExists &&
     isVideoUnlocked(globalVideoList[globalIdx + 1].id, globalVideoList);
-  document.getElementById("btn-prev-vid").disabled = !prevExists;
+  document.getElementById("btn-prev-vid").disabled = !prevExists || !!courseData.sections.find(sec => sec.key === globalVideoList[globalIdx - 1]?.sectionKey)?.comingsoon;
   const nextBtn = document.getElementById("btn-next-vid");
   nextBtn.disabled = !nextExists || !nextUnlocked;
   if (nextExists) {
@@ -262,7 +794,7 @@ function loadVideo(section, idx) {
       const nextSec = courseData.sections.find(
         (s) => s.key === nextVid.sectionKey,
       );
-      nextBtn.innerHTML = `Next Section: ${nextSec ? nextSec.label : "Next"} ${arrowSvg}`;
+      nextBtn.innerHTML = nextSec?.comingsoon ? "Next Section: Coming Soon" : `Next Section: ${nextSec ? nextSec.label : "Next"} ${arrowSvg}`;
     } else {
       nextBtn.innerHTML = `Next Lesson ${arrowSvg}`;
     }
@@ -275,8 +807,12 @@ function loadVideo(section, idx) {
   buildSectionTabs(section);
 }
 
-function completeCurrentLesson() {
+function completeCurrentLesson(source = "manual") {
+  if (!currentSection || currentSection.comingsoon) return;
   const video = currentSection.videos[currentVideoIdx];
+  if (!isVideoUnlocked(video.id, globalVideoList) || isVideoCompleted(video.id)) return;
+  if (video.type === "video" && source !== "video-ended") return;
+  if (video.type === "flashcards" && source !== "flashcards") return;
   markVideoComplete(video.id);
   document.getElementById("complete-btn-wrap").classList.remove("visible");
   const globalIdx = globalVideoList.findIndex((v) => v.id === video.id);
@@ -288,6 +824,7 @@ function completeCurrentLesson() {
       const nextSec = courseData.sections.find(
         (s) => s.key === nextVid.sectionKey,
       );
+      if (!nextSec?.comingsoon) {
       unlockedLabel = `Section unlocked: ${nextSec ? nextSec.label : "Next"}`;
       unlockedSection = nextSec || null;
       const secIdx = courseData.sections.findIndex(
@@ -295,15 +832,17 @@ function completeCurrentLesson() {
       );
       const current = parseInt(lsGet(LS_PORTAL_PROGRESS) || "1", 10);
       if (secIdx + 1 > current) lsSet(LS_PORTAL_PROGRESS, String(secIdx + 1));
+      }
     }
   }
   buildVideoList(currentSection, currentVideoIdx);
   buildSectionTabs(currentSection);
   const vidGlobalIdx = globalVideoList.findIndex((v) => v.id === video.id);
   if (vidGlobalIdx < globalVideoList.length - 1) {
-    document.getElementById("btn-next-vid").disabled = false;
+    document.getElementById("btn-next-vid").disabled = !isVideoUnlocked(globalVideoList[vidGlobalIdx + 1].id, globalVideoList);
   }
   if (unlockedLabel) showToast(unlockedLabel, unlockedSection);
+  else if (source === "video-ended") showToast("Lesson completed", currentSection);
 }
 
 function showToast(text, section) {
@@ -322,6 +861,7 @@ function showToast(text, section) {
 }
 
 function switchSection(section) {
+  if (!section || section.comingsoon || !isVideoUnlocked(section.videos[0]?.id, globalVideoList)) return;
   applyTheme(section);
   const savedVideoId = lsGet("asl_current_video");
   const savedIdx = section.videos.findIndex((v) => v.id === savedVideoId);
@@ -336,15 +876,6 @@ function switchSection(section) {
   window.history.replaceState({}, "", url);
 }
 
-window.addEventListener("message", (e) => {
-  try {
-    const data = JSON.parse(e.data);
-    if (data.event === "onStateChange" && data.info === 0) {
-      document.getElementById("complete-btn-wrap").classList.add("visible");
-    }
-  } catch (e) {}
-});
-
 document.getElementById("btn-prev-vid").addEventListener("click", () => {
   const globalIdx = globalVideoList.findIndex(
     (v) => v.id === currentSection.videos[currentVideoIdx].id,
@@ -352,6 +883,7 @@ document.getElementById("btn-prev-vid").addEventListener("click", () => {
   if (globalIdx > 0) {
     const prev = globalVideoList[globalIdx - 1];
     const prevSec = courseData.sections.find((s) => s.key === prev.sectionKey);
+    if (!prevSec || prevSec.comingsoon) return;
     const prevVidIdx = prevSec.videos.findIndex((v) => v.id === prev.id);
     if (prevSec.key !== currentSection.key) applyTheme(prevSec);
     buildVideoList(prevSec, prevVidIdx);
@@ -378,10 +910,13 @@ document.getElementById("btn-next-vid").addEventListener("click", () => {
 
 document
   .getElementById("complete-btn")
-  .addEventListener("click", completeCurrentLesson);
+  .addEventListener("click", () => completeCurrentLesson("manual"));
 
 async function init() {
-  courseData = await (await fetch("../course-data.json")).json();
+  courseData = await (await fetch("../course-data.json", {cache:"no-cache"})).json();
+  courseData.sections.forEach((sec,i) => {
+    if (typeof sec.comingsoon !== "boolean") sec.comingsoon = i !== 0;
+  });
   globalVideoList = buildGlobalVideoList(courseData.sections);
   const params = new URLSearchParams(window.location.search);
   const urlSection = params.get("section");
@@ -390,8 +925,12 @@ async function init() {
   let section =
     courseData.sections.find((s) => s.key === (urlSection || savedSection)) ||
     courseData.sections[0];
-  if (!isVideoUnlocked(section.videos[0].id, globalVideoList))
+  if (section.comingsoon || !isVideoUnlocked(section.videos[0]?.id, globalVideoList)) {
     section = courseData.sections[0];
+    const url = new URL(window.location.href);
+    url.searchParams.set("section", section.key);
+    window.history.replaceState({}, "", url);
+  }
   let vidIdx = 0;
   if (savedVideo) {
     const found = section.videos.findIndex((v) => v.id === savedVideo);
@@ -407,5 +946,21 @@ async function init() {
   loadVideo(section, vidIdx);
   document.getElementById("loading-overlay").classList.add("hidden");
 }
+
+function installCourseNavigation() {
+  const oldTree = document.getElementById("btn-tree");
+  const header = document.getElementById("sidebar-header");
+  if (!header) return;
+  const nav = document.createElement("nav");
+  nav.className = "course-icon-nav playback-icon-nav";
+  nav.setAttribute("aria-label", "Course navigation");
+  nav.innerHTML = `
+    <a class="course-icon-btn" href="../../index.html" title="All courses" aria-label="All courses"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/></svg></a>
+    <a class="course-icon-btn" href="../index.html" title="Course tree" aria-label="Course tree"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-6 7h3l-5 6h6v5h4v-5h6l-5-6h3z"/></svg></a>
+  `;
+  oldTree?.remove();
+  header.prepend(nav);
+}
+installCourseNavigation();
 
 init();

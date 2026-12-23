@@ -1,159 +1,348 @@
-
 @font-face {
-    font-family: "Cooper Hewitt";
-    font-style: normal;
-    font-display: swap;
-    font-weight: 400;
-    src:
-        url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-400-normal.woff2)
-            format("woff2"),
-        url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-400-normal.woff)
-            format("woff");
+  font-family: "Cooper Hewitt";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-400-normal.woff2) format("woff2"),
+       url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-400-normal.woff) format("woff");
 }
-
 @font-face {
-    font-family: "Cooper Hewitt";
-    font-style: normal;
-    font-display: swap;
-    font-weight: 600;
-    src:
-        url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-600-normal.woff2)
-            format("woff2"),
-        url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-600-normal.woff)
-            format("woff");
+  font-family: "Cooper Hewitt";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-600-normal.woff2) format("woff2"),
+       url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-600-normal.woff) format("woff");
 }
 
-
-.secondary-heading-text {
-  color: var(--sec-accent-color) !important;
-  width: 100%;
-  text-align: center;
-  margin-bottom: 5%;
-  font-size: 2.5em;
-}
-
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
+* { margin: 0; padding: 0; box-sizing: border-box; }
 body {
-  background: var(--bg-color);
+  background: #ffffff;
+  color: #060b1a;
   min-height: 100vh;
-  color: white;
   overflow-x: hidden;
-  user-select: none;
   font-family: "Cooper Hewitt", sans-serif;
 }
-
+.courses-page {
+  --courses-navbar-clearance: 0px;
+  /* Colors taken directly from the Project Hearthstone home page. */
+  --courses-blue: #0052d4;
+  --courses-navy: #001a33;
+  --courses-text: #060b1a;
+  --courses-muted: #374060;
+  --courses-background: #f5f7ff;
+  --courses-white: #f7f7f7;
+  --courses-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--courses-background);
+  color: var(--courses-text);
+}
 .hero-section {
-  background-color: var(--bg-color);
-  color: var(--text-color);
-  text-align: center;
-  padding: 100px 30px;
+  background: var(--courses-background);
+  color: var(--courses-text);
+  padding: calc(clamp(26px, 3vw, 48px) + var(--courses-navbar-clearance)) clamp(20px, 6vw, 96px) clamp(32px, 4vw, 56px);
 }
-
-.hero-content h1 {
-  font-size: 3.5em;
-  margin-bottom: 20px;
-  color: var(--accent-color);
-}
-
-.hero-content p {
-  font-size: 1.5em;
-  max-width: 800px;
+.hero-layout {
+  max-width: 900px;
   margin: 0 auto;
 }
-
-.header h1 {
-  font-size: clamp(2.5rem, 5vw, 4rem);
-  font-weight: 700;
-  margin-bottom: 15px;
-  letter-spacing: -0.02em;
+.hero-content { text-align: center; }
+.hero-content h1 {
+  color: var(--courses-blue);
+  font-weight: 600;
+  letter-spacing: -.045em;
+  font-size: clamp(2.65rem, 5.2vw, 5rem);
+  line-height: 1.06;
+  margin-bottom: 14px;
+}
+.hero-lead {
+  font-weight: 600;
+  font-size: clamp(1.25rem, 2.1vw, 1.9rem);
+  line-height: 1.35;
+  margin-bottom: 13px;
+}
+.hero-description {
+  font-size: clamp(1rem, 1.3vw, 1.16rem);
+  line-height: 1.75;
+  max-width: 68ch;
+  margin-inline: auto;
+  color: var(--courses-muted);
+}
+.course-strengths {
+  list-style: none;
+  margin: 23px auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 24px;
+}
+.course-strengths li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.5;
+  font-weight: 600;
+  font-size: clamp(.92rem, 1.15vw, 1.05rem);
+}
+.strength-marker {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  border-radius: 50%;
+  background: var(--courses-blue);
+  color: #fff;
+}
+.strength-marker::before {
+  content: "";
+  width: 8px;
+  height: 4px;
+  border-left: 1.7px solid currentColor;
+  border-bottom: 1.7px solid currentColor;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.course-directory {
+  padding-bottom: 0;
+  margin-bottom: 0;
 }
 
-.header p {
-  font-size: 1.3rem;
-  opacity: 0.9;
-  font-weight: 300;
-}
-
-.courses-container {
+#courses-container {
   display: flex;
   flex-direction: column;
+  width: 100%;
 }
 
+/* Full-width clickable course button */
+
 .course-section {
-  width: 100vw;
+  display: block;
   position: relative;
-  margin-left: calc(-50vw + 50%);
-  cursor: pointer;
+  width: 100%;
   overflow: hidden;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  text-decoration: none;
 }
 
 .course-banner {
-  height: 200px;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  overflow: hidden;
+  background: var(--courses-navy);
+  color: white;
+}
+
+/* Course artwork */
+
+.course-artwork {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+
+  transform: scale(1);
+  transform-origin: center center;
+
+  transition: transform 0.65s
+    cubic-bezier(0.22, 1, 0.36, 1) !important;
+
+  will-change: transform;
+}
+
+.course-artwork-placeholder {
+  aspect-ratio: 3 / 1;
+}
+
+/* Smooth zoom animation */
+
+.courses-page .course-section:hover .course-artwork,
+.courses-page .course-section:focus-visible .course-artwork {
+  transform: scale(1.07) !important;
+}
+
+/* Contrast gradient */
+
+.course-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+
+  background: linear-gradient(
+    180deg,
+    rgba(0, 15, 35, 0.85) 0%,
+    rgba(0, 15, 35, 0.55) 18%,
+    rgba(0, 15, 35, 0.15) 45%,
+    transparent 65%
+  );
+
+  transition: opacity 0.65s ease;
+}
+
+.course-section:hover .course-banner::after {
+  opacity: 0.85;
+}
+
+/* Text layout */
+
+.course-banner-label {
+  position: absolute;
+  z-index: 2;
+
+  top: clamp(20px, 3.5vw, 64px);
+  left: 0;
+  right: 0;
+
+  padding: 0 24px;
+
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  position: relative;
-  background-size: 100%;
-  background-position: center;
-  transition:
-    all 0.4s ease,
-    background-size 0.4s ease;
+
+  text-align: center;
+  color: #ffffff;
+  pointer-events: none;
+
+  gap: 10px;
 }
 
-.course-banner::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgb(0 0 0 / 70%);
-  transition: all 0.4s ease;
+.course-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 18px;
 }
 
-.course-section:hover .course-banner::before {
-  background: rgb(0 0 0 / 50%);
-}
-
-.course-section:hover .course-banner {
-  height: 300px;
-  background-size: 110%;
-}
+/* Larger course titles */
 
 .course-title {
-  font-size: clamp(2rem, 4vw, 3.5rem);
-  font-weight: 800;
-  color: rgb(247 242 236);
-  z-index: 2;
-  position: relative;
-  letter-spacing: -0.02em;
+  font-family: "Cooper Hewitt", sans-serif;
+  font-size: clamp(2.5rem, 5.5vw, 5.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+
+  color: #ffffff;
+  margin: 0;
+
+  text-shadow: 0 2px 12px rgba(0, 15, 35, 0.35);
 }
+
+/* Course subtitles */
 
 .course-tagline {
-  font-size: 1.2rem;
-  color: white;
-  z-index: 2;
-  position: relative;
-  opacity: 0;
-  max-height: 0;
-  overflow: hidden;
-  transition:
-    opacity 0.4s ease,
-    max-height 0.4s ease,
-    margin-top 0.4s ease;
+  font-family: "Cooper Hewitt", sans-serif;
+  font-size: clamp(1.1rem, 2vw, 1.65rem);
+  font-weight: 400;
+
+  line-height: 1.5;
   text-align: center;
-  max-width: 80%;
+  color: rgba(255, 255, 255, 0.95);
+
+  max-width: 800px;
+  max-height: none;
+  margin: 0;
+  opacity: 1;
+
+  text-shadow: 0 2px 8px rgba(0, 15, 35, 0.4);
 }
 
-.course-section:hover .course-tagline {
-  opacity: 1;
-  max-height: 100px;
-  margin-top: 10px;
+/* Coming soon indicator */
+
+.course-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  color: #ffffff;
+  background: rgba(0, 26, 51, 0.8);
+
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+
+  padding: 7px 15px;
+
+  font-size: clamp(0.75rem, 1vw, 1rem);
+  font-weight: 600;
+  line-height: 1.4;
+
+  white-space: nowrap;
+}
+
+/* Keyboard accessibility */
+
+.course-section:focus-visible {
+  outline: 3px solid var(--courses-blue);
+  outline-offset: -4px;
+  z-index: 3;
+}
+
+/* Separation between courses */
+
+.course-section + .course-section {
+  border-top: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.course-state {
+  padding: 28px;
+  text-align: center;
+  color: var(--courses-text);
+}
+
+/* Mobile layout */
+
+@media (max-width: 760px) {
+  .hero-section {
+    padding-inline: 22px;
+  }
+
+  .hero-content h1 {
+    font-size: clamp(2.5rem, 8vw, 3.5rem);
+  }
+
+  .course-strengths {
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .course-banner-label {
+    top: clamp(10px, 3vw, 24px);
+    padding: 0 12px;
+    gap: 4px;
+  }
+
+  .course-title-row {
+    gap: 5px 10px;
+  }
+
+  .course-title {
+    font-size: clamp(1.65rem, 6vw, 3rem);
+  }
+
+  .course-tagline {
+    font-size: clamp(0.85rem, 2.8vw, 1.2rem);
+  }
+
+  .course-status {
+    padding: 4px 8px;
+    font-size: 0.65rem;
+  }
+}
+
+/* Retain a gentler animation when reduced motion is enabled */
+
+@media (prefers-reduced-motion: reduce) {
+  .course-artwork {
+    transition: transform 0.4s ease-out !important;
+  }
+
+  .courses-page .course-section:hover .course-artwork,
+  .courses-page .course-section:focus-visible .course-artwork {
+    transform: scale(1.045) !important;
+  }
 }

@@ -1,11 +1,11 @@
 [
   {
     "id": 1,
-    "title": "ASL (Coming Soon)",
+    "title": "ASL",
     "subtitle": "American Sign Language",
     "backgroundImage": "ASL.png",
     "first": false,
-    "onclick_url": "../ComingSoon"
+    "onclick_url": "ASL/index.html"
   },
   {
     "id": 2,

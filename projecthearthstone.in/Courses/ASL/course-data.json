@@ -1,9 +1,19 @@
 {
   "course": {
     "title": "ASL Mastery",
-    "description": "American Sign Language from foundations to fluency"
+    "description": "American Sign Language from foundations to fluency",
+    "contentTypes": {
+      "video": "Long-form instructional video",
+      "flashcards": "Flashcard clips — short vocabulary clips",
+      "article": "Written article with examples",
+      "drill": "Interactive drill or trainer",
+      "test": "Unit assessment test",
+      "reference": "Reference card for quick lookup",
+      "dialogue": "Dialogue script for practice"
+    }
   },
   "sections": [
+    
     {
       "id": 1,
       "key": "foundations",
@@ -11,62 +21,66 @@
       "theme": "emerald",
       "color": "#22dd88",
       "portalColor": "34,221,136",
-      "description": "The core building blocks of ASL, including history, handshape, posture, fingerspelling, and expression.",
+      "description": "The core of ASL: What it is, its history, and basic signs to help you get started!",
       "videos": [
         {
           "id": "v1_1",
           "title": "What is ASL?",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "youtube": "https://youtu.be/XTOWlzz6620",
+          "type": "video"
         },
         {
           "id": "v1_2",
           "title": "History of ASL",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "youtube": "https://youtu.be/QjXuZQHL4I8",
+          "type": "video"
         },
         {
           "id": "v1_3",
           "title": "Deaf Culture and Community",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "youtube": "https://youtu.be/D6Vj5pDW5Ms",
+          "type": "video"
         },
         {
           "id": "v1_4",
-          "title": "How to Hold Your Hands and Body Posture",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "How to Hold Your Hands & Body Posture",
+          "youtube": "https://youtu.be/EEcrCK3bGyc",
+          "type": "video"
         },
-        {
-          "id": "v1_5",
-          "title": "Fingerspelling A–M",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+        { "id": "v1_5",
+          "title": "Fingerspelling A-M",
+          "type": "flashcards",
+          "folder": "../flashcard_clips/section_1/fingerspelling_a_to_m/"
         },
         {
           "id": "v1_6",
-          "title": "Fingerspelling N–Z",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "Fingerspelling N-Z",
+          "type": "flashcards",
+          "folder": "../flashcard_clips/section_1/fingerspelling_n_to_z/"
         },
         {
           "id": "v1_7",
-          "title": "Numbers 1–100",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "Greetings & Introductions",
+          "type": "flashcards",
+          "folder": "../flashcard_clips/section_1/greetings_and_introductions/"
         },
         {
           "id": "v1_8",
-          "title": "Eye Contact and Facial Expressions",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "Numbers 1-100",
+          "youtube": "https://youtu.be/OIvd7Vj1PCs",
+          "type": "video"
         },
         {
           "id": "v1_9",
-          "title": "Unit Test",
-          "youtube": "https://www.youtube.com",
-          "duration": "",
-          "isTest": true
+          "title": "Eye Contact and Facial Expressions",
+          "youtube": "https://youtu.be/p-aBWQ-8H00",
+          "type": "video"
+        },
+        {
+          "id": "v1_10",
+          "title": "Handshape Reference Chart",
+          "type": "reference",
+          "folder": "../reference_charts/reference_1.png"
         }
       ]
     },
@@ -77,56 +91,106 @@
       "theme": "frost",
       "color": "#4499ff",
       "portalColor": "68,153,255",
-      "description": "Practical everyday vocabulary, including family, pronouns, places, people, and asking the six W questions.",
+      "description": "Practical everyday vocabulary — family, hobbies, weather, directions, clothing, animals, people, and the 6 W questions.",
       "locked": true,
       "videos": [
         {
           "id": "v2_1",
-          "title": "Family Signs (Naming)",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "Family Signs",
+          "type": "flashcards",
+          "folder": ""
         },
         {
           "id": "v2_2",
-          "title": "Pronouns and Indications",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "Colors and Adjectives",
+          "type": "flashcards",
+          "folder": ""
         },
         {
           "id": "v2_3",
-          "title": "Describing People, Places, and Objects",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "Pronouns and Indications",
+          "type": "article"
         },
         {
           "id": "v2_4",
-          "title": "At-Home Vocabulary",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "Describing People, Places & Objects",
+          "type": "flashcards",
+          "folder": ""
         },
         {
           "id": "v2_5",
-          "title": "Cities and Public Places",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "At-Home Vocabulary",
+          "type": "flashcards",
+          "folder": ""
         },
         {
           "id": "v2_6",
-          "title": "Asking and Responding to the 6 W Questions",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "Food and Drink Vocabulary",
+          "type": "flashcards",
+          "folder": ""
         },
         {
           "id": "v2_7",
-          "title": "Responding to or Asking for Help (Emergency)",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "Cities, Transport & Public Places",
+          "type": "flashcards",
+          "folder": ""
         },
         {
           "id": "v2_8",
-          "title": "Unit Test",
+          "title": "Occupations",
+          "type": "flashcards",
+          "folder": ""
+        },
+        {
+          "id": "v2_9",
+          "title": "Asking & Responding to 6W Questions",
           "youtube": "https://www.youtube.com",
-          "duration": "",
+          "type": "video"
+        },
+        {
+          "id": "v2_10",
+          "title": "Responding to or Asking for Help (Emergency)",
+          "youtube": "https://www.youtube.com",
+          "type": "video"
+        },
+        {
+          "id": "v2_11",
+          "title": "Idioms and Common Expressions",
+          "type": "article"
+        },
+        {
+          "id": "v2_12",
+          "title": "Animals and Pets",
+          "type": "flashcards",
+          "folder": ""
+        },
+        {
+          "id": "v2_13",
+          "title": "Clothing and Accessories",
+          "type": "flashcards",
+          "folder": ""
+        },
+        {
+          "id": "v2_14",
+          "title": "Directions and Navigation",
+          "type": "article"
+        },
+        {
+          "id": "v2_15",
+          "title": "Weather and Forecasts",
+          "type": "flashcards",
+          "folder": ""
+        },
+        {
+          "id": "v2_16",
+          "title": "Hobbies and Leisure",
+          "type": "flashcards",
+          "folder": ""
+        },
+        {
+          "id": "v2_17",
+          "title": "Unit Test",
+          "type": "test",
           "isTest": true
         }
       ]
@@ -138,50 +202,52 @@
       "theme": "gold",
       "color": "#ffaa22",
       "portalColor": "255,170,34",
-      "description": "Numbers up to 1000, reading clocks, relative time, seasons, years, and money.",
+      "description": "Numbers up to 1,000,000, reading clocks, relative time, seasons, years, and money.",
       "locked": true,
       "videos": [
         {
           "id": "v3_1",
-          "title": "Numbers 1–1000",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "Numbers 1–1,000,000",
+          "type": "article"
         },
         {
           "id": "v3_2",
-          "title": "Reading and Interpreting Time on a Clock",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "Reading and Interpreting Time",
+          "type": "article"
         },
         {
           "id": "v3_3",
           "title": "Days, Weeks, and Months",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "flashcards",
+          "folder": ""
         },
         {
           "id": "v3_4",
-          "title": "Relative Time (Today, Tomorrow, Yesterday…)",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "Relative Time (Today, Tomorrow…)",
+          "type": "flashcards",
+          "folder": ""
         },
         {
           "id": "v3_5",
           "title": "Seasons and Years",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "flashcards",
+          "folder": ""
         },
         {
           "id": "v3_6",
           "title": "Money and Prices",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "flashcards",
+          "folder": ""
         },
         {
           "id": "v3_7",
+          "title": "Number Drill Trainer",
+          "type": "drill"
+        },
+        {
+          "id": "v3_8",
           "title": "Unit Test",
-          "youtube": "https://www.youtube.com",
-          "duration": "",
+          "type": "test",
           "isTest": true
         }
       ]
@@ -193,56 +259,65 @@
       "theme": "hellfire",
       "color": "#ff5533",
       "portalColor": "255,85,51",
-      "description": "Common action words, emotions, facial grammar, body/health markers, adverbs, and question types.",
+      "description": "Common action words, verbs, adjectives, facial grammar, body/health markers, and question types.",
       "locked": true,
       "videos": [
         {
           "id": "v4_1",
           "title": "Common Action Words (Eat, Drink, Go…)",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "flashcards",
+          "folder": ""
         },
         {
           "id": "v4_2",
           "title": "Negation (No, Don't, Not)",
           "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "video"
         },
         {
           "id": "v4_3",
           "title": "Emotions",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "flashcards",
+          "folder": ""
         },
         {
           "id": "v4_4",
           "title": "Facial Indicators for Emotions",
           "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "video"
         },
         {
           "id": "v4_5",
           "title": "Body and Health Markers (Hungry, Tired, Sick…)",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "flashcards",
+          "folder": ""
         },
         {
           "id": "v4_6",
           "title": "Adverbs in ASL",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "article"
         },
         {
           "id": "v4_7",
-          "title": "Question Types: Yes/No vs. 6W Questions",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "Question Types: Yes/No vs. 6W",
+          "type": "article"
         },
         {
           "id": "v4_8",
+          "title": "Common Adjectives and Comparisons",
+          "type": "flashcards",
+          "folder": ""
+        },
+        {
+          "id": "v4_9",
+          "title": "Common Verbs (Daily Actions)",
+          "type": "flashcards",
+          "folder": ""
+        },
+        {
+          "id": "v4_10",
           "title": "Unit Test",
-          "youtube": "https://www.youtube.com",
-          "duration": "",
+          "type": "test",
           "isTest": true
         }
       ]
@@ -254,56 +329,65 @@
       "theme": "toxic",
       "color": "#66cc00",
       "portalColor": "102,204,0",
-      "description": "ASL sentence structure, spatial references, tense, classifiers, perspective, rhetorics, and conditionals.",
+      "description": "ASL sentence structure, spatial references, tense, classifiers, pluralization, perspective, and conditionals.",
       "locked": true,
       "videos": [
         {
           "id": "v5_1",
           "title": "ASL Sentence Structure (Topic-Comment)",
           "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "video"
         },
         {
           "id": "v5_2",
           "title": "Setting Spatial References",
           "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "video"
         },
         {
           "id": "v5_3",
           "title": "Tense Types in ASL",
           "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "video"
         },
         {
           "id": "v5_4",
           "title": "Classifiers (Descriptive Signs)",
           "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "video"
         },
         {
           "id": "v5_5",
           "title": "Perspective and Directionality (Reflexive Verbs)",
           "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "video"
         },
         {
           "id": "v5_6",
           "title": "Rhetorical Questions",
           "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "video"
         },
         {
           "id": "v5_7",
           "title": "Conditionals in ASL",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "article"
         },
         {
           "id": "v5_8",
-          "title": "Unit Test",
+          "title": "Grammar Reference Card",
+          "type": "reference"
+        },
+        {
+          "id": "v5_9",
+          "title": "Pluralization in ASL",
           "youtube": "https://www.youtube.com",
-          "duration": "",
+          "type": "video"
+        },
+        {
+          "id": "v5_10",
+          "title": "Unit Test",
+          "type": "test",
           "isTest": true
         }
       ]
@@ -315,44 +399,62 @@
       "theme": "blood",
       "color": "#cc0022",
       "portalColor": "180,0,34",
-      "description": "Opening and closing conversations, clarification, and real-world conversational contexts.",
+      "description": "Opening and closing conversations, travel, academic projects, clarification, and real-world conversational contexts.",
       "locked": true,
       "videos": [
         {
           "id": "v6_1",
           "title": "Opening and Closing a Conversation",
           "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "video"
         },
         {
           "id": "v6_2",
           "title": "Clarifying, Repeating, and Asking Again",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "article"
         },
         {
           "id": "v6_3",
-          "title": "Medical Conversations (Vocab and Flow)",
+          "title": "Medical Conversations",
           "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "video"
         },
         {
           "id": "v6_4",
-          "title": "Shopping Conversations",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "Medical Conversation — Dialogue Script",
+          "type": "dialogue"
         },
         {
           "id": "v6_5",
-          "title": "School and Sports Conversations",
+          "title": "Shopping Conversations",
           "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "video"
         },
         {
           "id": "v6_6",
-          "title": "Unit Test",
+          "title": "Shopping Conversation — Dialogue Script",
+          "type": "dialogue"
+        },
+        {
+          "id": "v6_7",
+          "title": "School and Sports Conversations",
+          "type": "dialogue"
+        },
+        {
+          "id": "v6_8",
+          "title": "Academic Projects and Presentations",
+          "type": "dialogue"
+        },
+        {
+          "id": "v6_9",
+          "title": "Travel Conversations",
           "youtube": "https://www.youtube.com",
-          "duration": "",
+          "type": "video"
+        },
+        {
+          "id": "v6_10",
+          "title": "Unit Test",
+          "type": "test",
           "isTest": true
         }
       ]
@@ -364,7 +466,7 @@
       "theme": "arcane",
       "color": "#aa55ff",
       "portalColor": "140,60,255",
-      "description": "Regional variation, initialized signs, mouthing, speed reading, ASL literature, and the final challenge.",
+      "description": "Regional variation, initialized signs, mouthing, speed reading, and cumulative review.",
       "locked": true,
       "boss": true,
       "videos": [
@@ -372,37 +474,53 @@
           "id": "v7_1",
           "title": "Regional and Stylistic Variation",
           "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "video"
         },
         {
           "id": "v7_2",
-          "title": "Initialized Signs (F for Family, etc.)",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "Initialized Signs (F for Family…)",
+          "type": "article"
         },
         {
           "id": "v7_3",
           "title": "Mouthing Words in ASL",
           "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "video"
         },
         {
           "id": "v7_4",
           "title": "Reading Fast Signers",
           "youtube": "https://www.youtube.com",
-          "duration": ""
+          "type": "video"
         },
         {
           "id": "v7_5",
-          "title": "ASL Literature and Its Importance",
-          "youtube": "https://www.youtube.com",
-          "duration": ""
+          "title": "Cumulative Vocab Review",
+          "type": "drill"
         },
         {
           "id": "v7_6",
           "title": "Unit Test",
-          "youtube": "https://www.youtube.com",
-          "duration": "",
+          "type": "test",
+          "isTest": true
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "key": "final",
+      "label": "Final Assessment",
+      "theme": "champion",
+      "color": "#ffcc44",
+      "portalColor": "255,204,68",
+      "description": "Course-wide cumulative test covering all sections — required for course completion.",
+      "locked": true,
+      "boss": true,
+      "videos": [
+        {
+          "id": "v8_1",
+          "title": "Cumulative Final Test",
+          "type": "test",
           "isTest": true
         }
       ]

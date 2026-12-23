@@ -3,32 +3,43 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
     <link rel="stylesheet" href="../Common/styles.css" />
     <link rel="stylesheet" href="styles.css" />
-  
-    <link rel="icon" type="image/x-icon" href="../favicon-package/favicon.ico">
+    <link rel="icon" type="image/x-icon" href="../favicon-package/favicon.ico" />
     <link rel="stylesheet" href="../Navbar/styles.css" />
+    <link rel="stylesheet" href="../Footer/styles.css" />
 
     <title>Project Hearthstone - Courses</title>
   </head>
   <body>
     <div id="navbarcontainer"></div>
     <script type="module" src="../Navbar/script.js"></script>
+    <script type="module" src="../Footer/script.js"></script>
     <script src="../Common/script.js"></script>
-    <script src="script.js"></script>
-    <div class="spacer" style="margin-top: 5%"></div>
-    <section class="hero-section">
-      <div class="hero-content">
-        <h1>Explore Courses</h1>
-        <p>This page acts as a home for all of our sign language courses</p>
-      </div>
-    </section>
-    <div class="spacer" style="margin-top: 5%"></div>
+    <script src="script.js" defer></script>
 
-    <div id="courses-container"></div>
+    <main class="courses-page">
+      <section class="hero-section" aria-labelledby="courses-heading">
+        <div class="hero-layout">
+          <div class="hero-content">
+            <h1 id="courses-heading">Explore Courses</h1>
+            <p class="hero-lead">Communicate through sign language.</p>
+            <p class="hero-description">
+              Through our courses, your sign language potential lies at your fingertips. 
+            </p>
+            <ul class="course-strengths">
+              <li><span class="strength-marker" aria-hidden="true"></span>Learn at your own pace</li>
+              <li><span class="strength-marker" aria-hidden="true"></span>Practice with bite-sized lessons</li>
+              <li><span class="strength-marker" aria-hidden="true"></span>Test your own skills as you progress</li>
+            </ul>
+          </div>
+        </div>
+      </section>
 
-    <div class="spacer" style="margin-top: 5%"></div>
-    <!-- <link rel="stylesheet" href="../Common/styles.css" /> -->
+      <section class="course-directory" aria-label="Sign language courses">
+        <div id="courses-container" aria-live="polite"></div>
+      </section>
+    </main>
+    <div id="footercontainer"></div>
   </body>
 </html>
