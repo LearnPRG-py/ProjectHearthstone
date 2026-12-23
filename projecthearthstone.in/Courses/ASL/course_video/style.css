@@ -1,17 +1,24 @@
+
 @font-face {
   font-family: "Cooper Hewitt";
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-400-normal.woff2) format("woff2"), url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-400-normal.woff) format("woff");
+  src:
+    url("https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-400-normal.woff2") format("woff2"),
+    url("https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-400-normal.woff") format("woff");
 }
+
 @font-face {
   font-family: "Cooper Hewitt";
   font-style: normal;
   font-display: swap;
   font-weight: 600;
-  src: url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-600-normal.woff2) format("woff2"), url(https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-600-normal.woff) format("woff");
+  src:
+    url("https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-600-normal.woff2") format("woff2"),
+    url("https://cdn.jsdelivr.net/fontsource/fonts/cooper-hewitt@latest/latin-600-normal.woff") format("woff");
 }
+
 html, body, button, input, select, textarea { font-family: "Cooper Hewitt", sans-serif; }
 *,
 *::before,
@@ -96,11 +103,13 @@ body {
     border-color 0.2s;
   width: fit-content;
 }
+
 #btn-tree:hover {
   background: rgba(255, 255, 255, 0.1);
   border-color: rgba(255, 255, 255, 0.3);
   color: rgba(255, 255, 255, 0.82);
 }
+
 #btn-tree svg {
   flex-shrink: 0;
   color: inherit;
@@ -115,6 +124,7 @@ body {
   text-shadow: 0 0 28px var(--col);
   margin-bottom: 7px;
 }
+
 #sidebar-section-desc {
   font-size: 13px;
   line-height: 1.55;
@@ -147,12 +157,15 @@ body {
   text-align: left;
   position: relative;
 }
+
 .section-tab:not(.locked):hover {
   background: rgba(255, 255, 255, 0.05);
 }
+
 .section-tab.active {
   background: rgba(255, 255, 255, 0.07);
 }
+
 .section-tab.active::before {
   content: "";
   position: absolute;
@@ -164,6 +177,7 @@ body {
   background: var(--col);
   box-shadow: 0 0 8px var(--col);
 }
+
 .section-tab.locked {
   opacity: 0.28;
   cursor: not-allowed;
@@ -178,9 +192,11 @@ body {
   border: 1.5px solid rgba(255, 255, 255, 0.2);
   transition: box-shadow 0.2s;
 }
+
 .section-tab.active .tab-dot {
   box-shadow: 0 0 7px currentColor;
 }
+
 .section-tab.locked .tab-dot {
   background: transparent !important;
 }
@@ -192,6 +208,7 @@ body {
   color: rgba(255, 255, 255, 0.45);
   flex: 1;
 }
+
 .section-tab.active .tab-label {
   color: rgba(255, 255, 255, 0.88);
 }
@@ -200,6 +217,7 @@ body {
   flex-shrink: 0;
   opacity: 0.5;
 }
+
 .tab-lock-icon svg {
   display: block;
 }
@@ -230,12 +248,15 @@ body {
     background 0.18s,
     opacity 0.18s;
 }
+
 .video-item:not(.locked):hover {
   background: rgba(255, 255, 255, 0.06);
 }
+
 .video-item.active {
   background: rgba(255, 255, 255, 0.09);
 }
+
 .video-item.locked {
   opacity: 0.3;
   cursor: not-allowed;
@@ -249,6 +270,7 @@ body {
   letter-spacing: 0.05em;
   flex-shrink: 0;
 }
+
 .video-item.active .video-num {
   color: var(--col);
 }
@@ -257,6 +279,7 @@ body {
   flex: 1;
   min-width: 0;
 }
+
 .video-title {
   font-size: 14px;
   font-weight: 400;
@@ -267,13 +290,16 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .video-item.active .video-title {
   color: rgba(255, 255, 255, 0.95);
 }
+
 .video-dur {
   font-size: 9px;
   color: rgba(255, 255, 255, 0.18);
 }
+
 .video-dur:empty {
   display: none;
 }

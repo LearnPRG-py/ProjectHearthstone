@@ -50,19 +50,19 @@
         { "id": "v1_5",
           "title": "Fingerspelling A-M",
           "type": "flashcards",
-          "folder": "../flashcard_clips/fingerspelling_a_to_m/"
+          "folder": "../flashcard_clips/section_1/fingerspelling_a_to_m/"
         },
         {
           "id": "v1_6",
           "title": "Fingerspelling N-Z",
           "type": "flashcards",
-          "folder": "../flashcard_clips/fingerspelling_n_to_z/"
+          "folder": "../flashcard_clips/section_1/fingerspelling_n_to_z/"
         },
         {
           "id": "v1_7",
           "title": "Greetings & Introductions",
           "type": "flashcards",
-          "folder": "../flashcard_clips/greetings_and_introductions/"
+          "folder": "../flashcard_clips/section_1/greetings_and_introductions/"
         },
         {
           "id": "v1_8",
